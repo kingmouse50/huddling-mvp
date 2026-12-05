@@ -1,0 +1,1218 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인터뷰 흐름도</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<style>
+  /* 토스 디자인 시스템(TDS Mobile) 값이에요. 카드, 메모 창, 입력 칸, 움직임은 TDS에 잰 값이 없어서 이 문서에서 정한 것이에요. */
+  :root {
+    --primary: #3182f6;
+    --primary-hover: #2272eb;
+    --canvas: #ffffff;
+    --heading: #191f28;
+    --body: #4e5968;
+    --secondary: #8b95a1;
+    --subtle: #f2f4f6;
+    --hairline: #e5e8eb;
+    --weak-bg: #e8f3ff;
+    --weak-fg: #1b64da;
+    --weak-hover: #c9e2ff;
+    --grey50: #f9fafb;
+    --grey600: #6b7684;
+    --line: #b0b8c1;
+    --danger: #e42939;
+    --danger-bg: #ffeeee;
+    --gap: 16px;
+    --drop: 32px;
+    --bar: 56px;
+    --glow: rgba(49, 130, 246, 0.16);
+    --ring: 0 0 0 1px #8ac0ff, 0 0 0 3px #b8d9ff;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--canvas);
+    color: var(--body);
+    font-family: "Toss Product Sans", "IBM Plex Sans", "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+    font-size: 15px;
+    line-height: 22.5px;
+    word-break: keep-all;
+    overflow-wrap: anywhere;
+  }
+  main { max-width: 1200px; margin: 0 auto; padding: calc(var(--bar) + 24px) 24px 80px; }
+  [data-step], .branch { scroll-margin-top: calc(var(--bar) + 16px); }
+  .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+  h2 { margin: 0; color: var(--heading); font-size: 17px; font-weight: 600; line-height: 25.5px; }
+  .caption { color: var(--grey600); font-size: 13px; font-weight: 400; line-height: 19.5px; }
+  code { font-family: inherit; color: var(--heading); font-weight: 600; }
+
+  /* 버튼 공통: 누르면 살짝 작아져요 */
+  button {
+    font: inherit; color: inherit; background: none; border: 0; margin: 0; padding: 0; cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    transition: transform 0.1s, background-color 0.2s, color 0.2s;
+  }
+  button:active { transform: scale(0.96); }
+  button:focus-visible { outline: none; box-shadow: var(--ring); }
+
+  /* 위쪽 줄: 저장 상태와 작은 버튼(32px) */
+  .topbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    height: var(--bar); padding: 0 16px;
+    background: rgba(255, 255, 255, 0.92);
+    -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+    box-shadow: var(--hairline) 0 -1px 0 0 inset;
+  }
+  .status { min-width: 0; overflow: hidden; color: var(--grey600); font-size: 13px; line-height: 19.5px; white-space: nowrap; text-overflow: ellipsis; }
+  .status.warn { color: var(--heading); font-weight: 600; }
+  .status.warn::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 9999px; background: var(--danger); }
+  .top-actions { display: flex; flex: none; gap: 8px; }
+  .tbtn, .m-close {
+    flex: none; height: 32px; padding: 0 12px; border-radius: 8px;
+    background-color: var(--subtle); color: var(--body);
+    font-size: 14px; font-weight: 600; line-height: 21px;
+  }
+  .tbtn:hover, .m-close:hover { background-color: var(--hairline); }
+  .tbtn.weak { background-color: var(--weak-bg); color: var(--weak-fg); }
+  .tbtn.weak:hover { background-color: var(--weak-hover); }
+
+  .banner {
+    max-width: 560px; margin: 0 auto 24px; padding: 16px; border-radius: 14px;
+    background: var(--danger-bg); color: var(--heading); font-weight: 600;
+  }
+
+  /* 고르는 버튼 (중간 버튼 38px) */
+  .choices, .m-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choices { margin: 16px 0 0; }
+  .m-chips { margin-top: 8px; }
+  .choice, .mchip {
+    min-height: 38px; padding: 8px 14px; border-radius: 10px;
+    background-color: var(--subtle); color: var(--body);
+    font-size: 15px; font-weight: 600; line-height: 22px; text-align: left;
+  }
+  .choice:hover, .mchip:hover { background-color: var(--hairline); }
+  .node.start .mchip { background-color: var(--canvas); }
+  .choice[aria-pressed="true"], .mchip[aria-pressed="true"],
+  .node.start .mchip[aria-pressed="true"] { background-color: var(--weak-bg); color: var(--weak-fg); }
+  .choice[aria-pressed="true"]:hover, .mchip[aria-pressed="true"]:hover { background-color: var(--weak-hover); }
+
+  /* 건너뛰는 버튼: 글자만 보이게 조용히 */
+  .skipbtn {
+    min-height: 38px; padding: 8px 6px; border-radius: 10px;
+    color: var(--grey600); font-size: 13px; font-weight: 600; line-height: 19.5px;
+    text-decoration: underline; text-underline-offset: 3px;
+  }
+  .skipbtn:hover { color: var(--heading); }
+
+  /* 다음 버튼 */
+  .nextbtn {
+    display: inline-flex; align-items: center; gap: 4px;
+    height: 38px; margin: 16px 0 0; padding: 0 16px; border-radius: 10px;
+    background-color: var(--weak-bg); color: var(--weak-fg);
+    font-size: 15px; font-weight: 600; line-height: 22px;
+  }
+  .nextbtn:hover { background-color: var(--weak-hover); }
+
+  /* 큰 버튼 (48px) */
+  .cta, .ghost, .danger {
+    display: inline-flex; align-items: center; justify-content: center;
+    height: 48px; padding: 0 20px; border-radius: 14px;
+    font-size: 17px; font-weight: 600; line-height: 25.5px; white-space: nowrap;
+  }
+  .cta { background-color: var(--primary); color: #ffffff; }
+  .cta:hover { background-color: var(--primary-hover); }
+  .ghost { background-color: var(--subtle); color: var(--body); }
+  .ghost:hover { background-color: var(--hairline); }
+  .danger { background-color: var(--danger); color: #ffffff; }
+  .node.end .cta { margin-top: 24px; }
+  .node.end .cta + .caption { display: block; margin-top: 8px; }
+
+  /* 흐름 */
+  .flow { display: flex; flex-direction: column; align-items: center; }
+  .node {
+    width: 100%; max-width: 560px;
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: var(--hairline) 0 0 0 1px inset;
+    background: var(--canvas);
+    transition: box-shadow 0.3s;
+  }
+  .node.start, .node.end { background: var(--subtle); box-shadow: none; }
+  .step { display: block; margin-bottom: 4px; font-weight: 600; }
+  .q { margin: 0; color: var(--heading); font-size: 17px; font-weight: 600; line-height: 25.5px; }
+  .guide { margin: 16px 0 0; color: var(--grey600); font-size: 13px; line-height: 19.5px; }
+  .hint { display: block; margin: 8px 0 0; color: var(--body); font-size: 14px; line-height: 21px; }
+  .say { margin: 4px 0 0; padding: 16px; background: var(--canvas); border-radius: 14px; color: var(--heading); font-size: 16px; line-height: 24px; }
+  .hypo { margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--hairline); color: var(--heading); }
+  .hypo .caption { display: block; font-weight: 600; }
+
+  /* 읽어 줄 설문 선택지 (작은 버튼 32px) */
+  .opts { margin: 16px 0 0; }
+  .opts > .caption { display: block; margin-bottom: 8px; }
+  .opts ul { display: flex; flex-wrap: wrap; gap: 6px; margin: 0; padding: 0; list-style: none; }
+  .opt {
+    min-height: 32px; padding: 6px 10px; border-radius: 8px;
+    background-color: var(--subtle); color: var(--body);
+    font-size: 13px; font-weight: 600; line-height: 19.5px; text-align: left;
+  }
+  .opt:hover { background-color: var(--hairline); }
+  .opt[aria-pressed="true"] { background-color: var(--weak-bg); color: var(--weak-fg); }
+  .opt[aria-pressed="true"]:hover { background-color: var(--weak-hover); }
+
+  .line { position: relative; width: 1px; height: var(--drop); background: var(--line); flex: none; }
+
+  /* 갈림 */
+  .branches {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+    gap: var(--gap);
+    width: 100%;
+    padding: var(--drop) 0;
+  }
+  .branches.narrow { max-width: 900px; }
+  .branches::before, .branches::after {
+    content: ""; position: absolute; height: 1px; background: var(--line);
+    left: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n) / 2);
+    right: calc((100% - (var(--n) - 1) * var(--gap)) / var(--n) / 2);
+  }
+  .branches::before { top: 0; }
+  .branches::after { bottom: 0; }
+  .branch {
+    position: relative;
+    padding: 24px;
+    border-radius: 16px;
+    box-shadow: var(--hairline) 0 0 0 1px inset;
+    background: var(--canvas);
+    transition: opacity 0.3s, box-shadow 0.3s;
+  }
+  .branch::before, .branch::after {
+    content: ""; position: absolute; left: 50%; width: 1px; height: var(--drop); background: var(--line);
+  }
+  .branch::before { top: calc(var(--drop) * -1); }
+  .branch::after { bottom: calc(var(--drop) * -1); }
+  .branch.selected { box-shadow: var(--primary) 0 0 0 1px inset; }
+  .branches.chosen .branch:not(.selected) { opacity: 0.4; }
+  .branch .nextbtn { display: none; }
+  .branch.selected .nextbtn { display: inline-flex; }
+
+  /* 갈림 칸 제목 = 선택 버튼 */
+  .pick { display: flex; align-items: flex-start; gap: 8px; width: 100%; margin: 0 0 4px; color: var(--heading); font-size: 17px; font-weight: 600; line-height: 25.5px; text-align: left; }
+  .pick::before {
+    content: ""; flex: none; width: 10px; height: 10px; margin-top: 8px;
+    border-radius: 9999px; box-shadow: var(--line) 0 0 0 1.5px inset;
+    transition: background-color 0.2s, box-shadow 0.2s;
+  }
+  button.pick { margin: -8px -8px -4px; width: calc(100% + 16px); padding: 8px; border-radius: 10px; }
+  button.pick:hover { background-color: var(--subtle); }
+  button.pick:active { transform: scale(0.98); }
+  button.pick[aria-pressed="true"] { color: var(--weak-fg); }
+  button.pick[aria-pressed="true"]::before { background: var(--primary); box-shadow: var(--primary) 0 0 0 1.5px inset; }
+  .tap { margin-left: auto; padding-left: 8px; color: var(--grey600); font-size: 13px; font-weight: 400; line-height: 25.5px; white-space: nowrap; }
+  button.pick[aria-pressed="true"] .tap { color: var(--weak-fg); font-size: 0; }
+  button.pick[aria-pressed="true"] .tap::after { content: "선택됨"; font-size: 13px; font-weight: 600; }
+
+  .sub { margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+  .sub .label { margin: 0; color: var(--heading); font-size: 15px; font-weight: 600; line-height: 22.5px; }
+
+  .qs { margin: 16px 0 0; padding: 0; list-style: none; }
+  .qs > li { padding: 16px 0 0; border-top: 1px solid var(--hairline); }
+  .qs > li + li { margin-top: 16px; }
+  .qs .ask-text { display: block; color: var(--heading); font-weight: 600; }
+
+  /* 지금 할 단계 */
+  .current {
+    box-shadow: var(--primary) 0 0 0 2px inset, 0 0 0 4px var(--glow) !important;
+    animation: glow 1.4s ease-out 2;
+  }
+  @keyframes glow {
+    0%   { box-shadow: var(--primary) 0 0 0 2px inset, 0 0 0 0 rgba(49, 130, 246, 0.4); }
+    100% { box-shadow: var(--primary) 0 0 0 2px inset, 0 0 0 14px rgba(49, 130, 246, 0); }
+  }
+
+  /* 적는 칸 */
+  .memo-in { display: block; margin: 16px 0 0; }
+  .memo-in > .caption { display: block; font-weight: 600; }
+  .qs .memo-in, .qs .m-chips { margin-top: 8px; }
+  .branch .br-only { display: none; }
+  .branch.selected .br-only { display: block; }
+  .br-only > .caption { display: block; margin-top: 8px; font-weight: 600; }
+  .reveal { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--hairline); }
+  .f-text {
+    display: block; width: 100%; margin-top: 6px; padding: 12px 14px;
+    border: 0; border-radius: 14px; box-shadow: var(--hairline) 0 0 0 1px inset;
+    background: var(--grey50); color: var(--heading);
+    font: inherit; font-size: 16px; line-height: 24px;
+    resize: vertical; field-sizing: content; min-height: 48px;
+    transition: box-shadow 0.2s, background-color 0.2s;
+  }
+  textarea.f-text { min-height: 72px; }
+  .node.start .f-text, .node.end .f-text { background: var(--canvas); }
+  .f-text::placeholder { color: var(--secondary); }
+  .f-text:focus { outline: none; background: var(--canvas); box-shadow: var(--primary) 0 0 0 2px inset; }
+
+  /* 메모 창 */
+  body:has(dialog[open]) { overflow: hidden; }
+  dialog { padding: 0; border: 0; border-radius: 16px; background: var(--canvas); color: var(--body); }
+  dialog::backdrop { background: rgba(25, 31, 40, 0.5); }
+  dialog[open] { animation: memo-in 0.2s ease-out; }
+  @keyframes memo-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  dialog.memo {
+    width: min(640px, calc(100% - 32px)); max-width: 100%;
+    max-height: calc(100dvh - 32px);
+    overflow: hidden;
+  }
+  dialog.memo[open] { display: flex; flex-direction: column; }
+  .m-head { display: flex; align-items: flex-start; gap: 8px; padding: 24px 24px 16px; border-bottom: 1px solid var(--hairline); }
+  .m-head > div { flex: 1; }
+  .m-head .caption { margin: 4px 0 0; }
+  .m-body { flex: 1; overflow-y: auto; overscroll-behavior: contain; padding: 0 24px; }
+  .field { padding: 16px 0; }
+  .field + .field { border-top: 1px solid var(--hairline); }
+  .f-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .f-label { color: var(--heading); font-size: 15px; font-weight: 600; line-height: 22.5px; }
+  .f-opts { margin: 8px 0 0; }
+  .sub-note { margin-top: 8px; }
+  .m-preview { margin: 8px 0 24px; }
+  .m-preview summary { cursor: pointer; color: var(--grey600); font-size: 13px; line-height: 19.5px; }
+  .m-preview pre {
+    margin: 8px 0 0; padding: 16px; border-radius: 14px; background: var(--subtle);
+    white-space: pre-wrap; color: var(--body);
+    font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .m-foot { padding: 16px 24px max(24px, env(safe-area-inset-bottom)); border-top: 1px solid var(--hairline); }
+  .m-foot .caption { margin: 0 0 16px; }
+  .m-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+  /* 지우기 전에 묻는 창 */
+  dialog.ask { width: min(360px, calc(100% - 32px)); }
+  .ask-in { padding: 24px; }
+  .ask-in p { margin: 8px 0 24px; }
+
+  @media (max-width: 600px) {
+    dialog.memo { width: 100%; max-height: 92dvh; margin: auto 0 0; border-radius: 16px 16px 0 0; }
+    .m-head { padding: 16px; }
+    .m-body { padding: 0 16px; }
+    .m-foot { padding: 16px 16px max(16px, env(safe-area-inset-bottom)); }
+    .m-actions > * { flex: 1; padding: 0 16px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    dialog[open] { animation: none; }
+    .current { animation: none; }
+    * { transition: none !important; }
+    button:active, button.pick:active { transform: none; }
+  }
+
+  @media (max-width: 960px) {
+    main { padding: calc(var(--bar) + 16px) 16px 40px; }
+    .banner { max-width: none; margin-bottom: 16px; }
+    .flow { align-items: stretch; }
+    .node { max-width: none; padding: 16px; }
+    .line { margin-left: 20px; }
+    .branches, .branches.narrow { grid-template-columns: 1fr; max-width: none; padding: 0 0 0 40px; }
+    .branches::before, .branches::after { display: none; }
+    .branch { margin-top: var(--gap); padding: 16px; }
+    .branch::before { top: 28px; left: -20px; width: 20px; height: 1px; }
+    .branch::after { top: calc(var(--gap) * -1); bottom: 0; left: -20px; width: 1px; height: auto; }
+    .branches + .line { height: var(--gap); }
+  }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <span class="status" id="status" role="status"></span>
+  <div class="top-actions">
+    <button class="tbtn weak" id="memoTop" type="button">메모 보기</button>
+    <button class="tbtn" id="reset" type="button">초기화</button>
+  </div>
+</header>
+
+<main>
+  <h1 class="sr-only">인터뷰 흐름도</h1>
+  <p class="banner" id="noSave" hidden>이 창에서는 자동 저장이 안 돼요. 크롬에서 열거나, 창을 닫기 전에 꼭 복사해 주세요.</p>
+
+  <div class="flow">
+
+    <div class="node start current" id="s0" data-step>
+      <span class="caption step">걸기 전에</span>
+      <label class="memo-in" style="margin-top:0"><span class="caption">어떤 사람인지 · 이름 말고 나이대와 하는 일</span><input class="f-text" type="text" data-note="who" placeholder="예: 30대 직장인" autocomplete="off"></label>
+      <div class="memo-in"><span class="caption">방법</span><div class="m-chips" style="margin-top:6px" data-one="method" role="group" aria-label="방법"><button class="mchip" type="button" aria-pressed="false">전화</button><button class="mchip" type="button" aria-pressed="false">메신저</button></div></div>
+      <span class="caption step" style="margin-top:24px">시작할 때 할 말</span>
+      <p class="say">설문 답해 줘서 고마워! 설문이 익명이라 네 답은 내가 몰라서, 겹치는 것도 다시 물을게. 15분쯤 네 경험을 들을 수 있을까? 이름은 안 남기고 내용만 메모할게.</p>
+      <button class="nextbtn" type="button">시작 ↓</button>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="node" id="q1" data-step>
+      <span class="caption step">질문 1</span>
+      <p class="q">“셋로그나 교환일기 앱 써 본 적 있어? 지금도 써?”</p>
+      <div class="choices">
+        <button class="choice" type="button" aria-pressed="false" data-set="used" data-val="quit" data-go="q2">쓰다가 그만뒀다</button>
+        <button class="choice" type="button" aria-pressed="false" data-set="used" data-val="still" data-go="q2">지금도 쓴다</button>
+        <button class="choice" type="button" aria-pressed="false" data-set="used" data-val="never">써 본 적 없다</button>
+      </div>
+      <div class="reveal" data-if="never" hidden>
+        <p class="q">“셋로그 같은 앱을 같이 하자는 말 들은 적 있어? 그때 왜 안 깔았어?”</p>
+        <label class="memo-in"><span class="caption">적을 것 · 누가 하자고 했는지, 안 깐 이유. 들은 적 없으면 “없었다”</span><textarea class="f-text" data-note="never" rows="2"></textarea></label>
+        <ul class="qs">
+          <li><span class="ask-text">“요즘 친구들한테는 일상을 어떻게 보여 줘? 가장 최근엔 언제였어?”</span><label class="memo-in"><span class="caption">적을 것 · 누구에게, 어디로, 가장 최근엔 언제</span><textarea class="f-text" data-note="now" rows="2"></textarea></label></li>
+        </ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+    </div>
+
+    <div class="line" data-if="user"></div>
+
+    <div class="node" id="q2" data-step data-if="user">
+      <span class="caption step">질문 2</span>
+      <p class="q">“처음 그 앱을 깔았을 때 얘기해 줄래? 누가 하자고 했고, 몇 명이서 했어?”</p>
+      <label class="memo-in"><span class="caption">적을 것 · 어떤 앱인지, 누가 하자고 했는지, 몇 명이서 했는지</span><textarea class="f-text" data-note="start" rows="2"></textarea></label>
+      <button class="nextbtn" type="button">다음 ↓</button>
+    </div>
+
+    <div class="line" data-if="user"></div>
+
+    <div class="node" id="q3" data-step data-if="user">
+      <span class="caption step">질문 3</span>
+      <p class="q">“처음 일주일은 실제로 어떻게 썼어? 알림이 오면 어떻게 했는지 순서대로 말해 줘.”</p>
+      <label class="memo-in"><span class="caption">적을 것 · 알림이 오면 어떻게 했는지, 순서대로</span><textarea class="f-text" data-note="use" rows="2"></textarea></label>
+      <ul class="qs">
+        <li>
+          <span class="ask-text">“가장 귀찮았던 순간 하나만 떠올려 줄래? 그때 뭐 하고 있었어?”</span>
+          <label class="memo-in"><span class="caption">적을 것 · 귀찮았던 순간과 그때 하던 일 (그 사람 말 그대로)</span><textarea class="f-text" data-note="annoy" rows="2"></textarea></label>
+          <div class="opts" data-opt="q3"><span class="caption">막힐 때 읽어 줄 설문 선택지 · 고른 것을 눌러요</span>
+            <ul><li><button class="opt" type="button" aria-pressed="false">딱히 없었다</button></li><li><button class="opt" type="button" aria-pressed="false">알림이 너무 자주 왔다</button></li><li><button class="opt" type="button" aria-pressed="false">찍거나 쓸 게 없는 날이 많았다</button></li><li><button class="opt" type="button" aria-pressed="false">바쁠 때 놓치는 경우가 있었다</button></li><li><button class="opt" type="button" aria-pressed="false">친구들이 잘 안 올렸다 (나만 올리는 것 같았다)</button></li><li><button class="opt" type="button" aria-pressed="false">얼굴이나 있는 곳이 드러나는 게 신경 쓰였다</button></li><li><button class="opt" type="button" aria-pressed="false">기타</button></li></ul>
+          </div>
+        </li>
+        <li>
+          <span class="ask-text">“알림 설정을 바꾸거나 꺼 본 적 있어?”</span>
+          <span class="hint">없다면 “바꿀 수 있는 건 알았어?” 알았다면 “왜 안 바꿨어?”</span>
+          <span class="hint">있다면 “그 뒤로 얼마나 더 썼어?”</span>
+          <div class="m-chips" data-one="notif" role="group" aria-label="알림 설정을 바꿔 봤는지"><button class="mchip" type="button" aria-pressed="false">바꿀 수 있는 걸 몰랐다</button><button class="mchip" type="button" aria-pressed="false">알았지만 안 바꿨다</button><button class="mchip" type="button" aria-pressed="false">바꾸거나 꺼 봤다</button></div>
+          <label class="memo-in"><span class="caption">적을 것 · 안 바꾼 이유, 또는 바꾼 뒤 얼마나 더 썼는지</span><textarea class="f-text" data-note="notif" rows="2"></textarea></label>
+        </li>
+      </ul>
+      <button class="nextbtn" type="button">다음 ↓</button>
+    </div>
+
+    <div class="line" data-if="user"></div>
+
+    <div class="node" id="q4" data-step data-if="user">
+      <span class="caption step">질문 4</span>
+      <div data-if="quit">
+        <p class="q">“마지막으로 올린 날 기억나? 그 무렵 무슨 일이 있었어?”</p>
+        <label class="memo-in"><span class="caption">적을 것 · 언제쯤이었는지, 그 무렵 있었던 일</span><textarea class="f-text" data-note="last" rows="2"></textarea></label>
+        <ul class="qs">
+          <li><span class="ask-text">“깔고 나서 그때까지 얼마나 썼어?”</span><div class="m-chips" data-one="period" role="group" aria-label="쓴 기간"><button class="mchip" type="button" aria-pressed="false">3일 이내</button><button class="mchip" type="button" aria-pressed="false">1주일 이내</button><button class="mchip" type="button" aria-pressed="false">1달 이내</button><button class="mchip" type="button" aria-pressed="false">3달 이내</button><button class="mchip" type="button" aria-pressed="false">3달 넘게</button></div></li>
+        </ul>
+        <p class="guide">아래 칸에서 상대가 한 이야기를 눌러요. 여러 개 눌러도 돼요.</p>
+        <div class="opts" data-opt="q4"><span class="caption">막힐 때 읽어 줄 설문 선택지 · 고른 것을 눌러요</span>
+          <ul><li><button class="opt" type="button" aria-pressed="false">알림이 귀찮아서 끄거나 앱을 지웠다</button></li><li><button class="opt" type="button" aria-pressed="false">바빠서 몇 번 놓친 뒤로 안 열게 됐다</button></li><li><button class="opt" type="button" aria-pressed="false">올릴 게 없는 날이 이어졌다</button></li><li><button class="opt" type="button" aria-pressed="false">친구들이 먼저 안 올리기 시작했다</button></li><li><button class="opt" type="button" aria-pressed="false">딱히 이유 없이 잊어버렸다</button></li><li><button class="opt" type="button" aria-pressed="false">기타</button></li></ul>
+        </div>
+      </div>
+      <div data-if="still" hidden>
+        <p class="q">“그만둘까 생각한 적 있어? 그때 왜 계속했어?”</p>
+        <label class="memo-in"><span class="caption">적을 것 · 그만둘까 생각한 때, 계속한 이유. 없었다면 “없었다”</span><textarea class="f-text" data-note="still" rows="2"></textarea></label>
+        <ul class="qs">
+          <li><span class="ask-text">“쓴 지 얼마나 됐어?”</span><div class="m-chips" data-one="period" role="group" aria-label="쓴 기간"><button class="mchip" type="button" aria-pressed="false">3일 이내</button><button class="mchip" type="button" aria-pressed="false">1주일 이내</button><button class="mchip" type="button" aria-pressed="false">1달 이내</button><button class="mchip" type="button" aria-pressed="false">3달 이내</button><button class="mchip" type="button" aria-pressed="false">3달 넘게</button></div></li>
+        </ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+    </div>
+
+    <div class="line" data-if="quit"></div>
+
+    <div class="branches" style="--n:4" id="g4" data-step data-if="quit">
+      <div class="branch">
+        <button class="pick" type="button" aria-pressed="false">놓쳤다<span class="tap">선택</span></button>
+        <ul class="qs">
+          <li><span class="ask-text">“놓친 뒤에 다시 열어 봤어? 그때 화면에 뭐가 보였어?”</span></li>
+          <li><span class="ask-text">“다시 안 올린 이유가 뭐였어?”</span></li>
+          <li><span class="ask-text">“그때 친구들은 올리고 있었어?”</span><div class="br-only"><span class="caption">어느 쪽이 먼저였는지 눌러요</span><div class="m-chips" data-one="order" role="group" aria-label="놓친 게 먼저였는지, 친구들이 멈춘 게 먼저였는지"><button class="mchip" type="button" aria-pressed="false">놓친 게 먼저</button><button class="mchip" type="button" aria-pressed="false">친구들이 먼저</button><button class="mchip" type="button" aria-pressed="false">거의 같이</button><button class="mchip" type="button" aria-pressed="false">기억 안 남</button></div></div></li>
+        </ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+      <div class="branch">
+        <button class="pick" type="button" aria-pressed="false">친구들이 멈췄다<span class="tap">선택</span></button>
+        <ul class="qs">
+          <li><span class="ask-text">“친구들이 안 올린다는 걸 언제 알아챘어?”</span></li>
+          <li><span class="ask-text">“그때 친구들한테 뭐라고 했어? 아니면 아무 말 안 했어?”</span></li>
+          <li><span class="ask-text">“그 전에 너도 바빠서 못 올린 날이 있었어?”</span><div class="br-only"><span class="caption">어느 쪽이 먼저였는지 눌러요</span><div class="m-chips" data-one="order" role="group" aria-label="놓친 게 먼저였는지, 친구들이 멈춘 게 먼저였는지"><button class="mchip" type="button" aria-pressed="false">놓친 게 먼저</button><button class="mchip" type="button" aria-pressed="false">친구들이 먼저</button><button class="mchip" type="button" aria-pressed="false">거의 같이</button><button class="mchip" type="button" aria-pressed="false">기억 안 남</button></div></div></li>
+        </ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+      <div class="branch">
+        <button class="pick" type="button" aria-pressed="false">알림이 귀찮았다<span class="tap">선택</span></button>
+        <ul class="qs">
+          <li><span class="ask-text">“알림을 끄거나 앱을 지운 날 무슨 일이 있었어?”</span></li>
+          <li><span class="ask-text">“끈 뒤에도 앱을 열어 본 적 있어?”</span></li>
+        </ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+      <div class="branch">
+        <button class="pick" type="button" aria-pressed="false">그 밖의 이야기<span class="tap">선택</span></button>
+        <div class="sub" style="margin-top:16px">
+          <p class="label">올릴 게 없었다</p>
+          <ul class="qs"><li><span class="ask-text">“그날 실제로는 뭐 했어? 왜 올릴 게 없다고 느꼈어?”</span></li></ul>
+        </div>
+        <div class="sub">
+          <p class="label">그냥 잊어버렸다</p>
+          <ul class="qs"><li><span class="ask-text">“그 뒤에 앱이 생각난 적 있어? 그때 어떻게 했어?”</span></li></ul>
+        </div>
+        <div class="sub">
+          <p class="label">그 밖</p>
+          <ul class="qs"><li><span class="ask-text">“그 얘기 좀 더 해 줄래? 그때 어떻게 했어?”</span></li></ul>
+        </div>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+    </div>
+
+    <div class="line" data-if="user"></div>
+
+    <div class="node" id="q5" data-step data-if="user">
+      <span class="caption step">질문 5</span>
+      <div data-if="quit">
+        <p class="q">“안 쓰게 된 뒤로 아쉬웠던 순간이 있었어? 그때 뭘 했어?”</p>
+        <label class="memo-in"><span class="caption">적을 것 · 아쉬웠던 순간과 그때 한 일. 없었다면 “없었다”</span><textarea class="f-text" data-note="miss" rows="2"></textarea></label>
+        <ul class="qs">
+          <li><span class="ask-text">“요즘 그 친구들한테는 일상을 어떻게 보여 줘? 가장 최근엔 언제였어?”</span><label class="memo-in"><span class="caption">적을 것 · 누구에게, 어디로, 가장 최근엔 언제</span><textarea class="f-text" data-note="now" rows="2"></textarea></label></li>
+        </ul>
+      </div>
+      <div data-if="still" hidden>
+        <p class="q">“그 앱 말고 다른 곳으로도 일상을 보여 줘? 가장 최근엔 언제였어?”</p>
+        <label class="memo-in"><span class="caption">적을 것 · 누구에게, 어디로, 가장 최근엔 언제</span><textarea class="f-text" data-note="now" rows="2"></textarea></label>
+      </div>
+      <button class="nextbtn" type="button">다음 ↓</button>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="node" id="q6" data-step>
+      <span class="caption step">질문 6</span>
+      <p class="q">“최근에 친구한테 보여 주려다 만 거 하나만 떠올려 줄래? 뭐였고, 누구한테 보내려던 거야?”</p>
+      <div class="choices">
+        <button class="choice" type="button" aria-pressed="false" data-set="recall" data-val="yes">떠오른 게 있다</button>
+        <button class="choice" type="button" aria-pressed="false" data-set="recall" data-val="no" data-go="q8">없다</button>
+        <button class="skipbtn" type="button" data-go="q9">시간이 없으면 질문 9로 건너뛰기 ↓</button>
+      </div>
+      <div class="reveal" data-if="recall" hidden>
+        <label class="memo-in" style="margin-top:0"><span class="caption">적을 것 · 무엇이었는지, 누구에게 보내려 했는지</span><textarea class="f-text" data-note="unsentWhat" rows="2"></textarea></label>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+    </div>
+
+    <div class="line" data-if="canRecall"></div>
+
+    <div class="node" id="q7" data-step data-if="canRecall">
+      <span class="caption step">질문 7</span>
+      <p class="q">“왜 안 보냈어?”</p>
+      <p class="guide">아래 칸에서 상대가 말한 이유를 눌러요. 여러 개 눌러도 돼요.</p>
+      <div class="opts" data-opt="q7"><span class="caption">막힐 때 읽어 줄 설문 선택지 · 고른 것을 눌러요</span>
+        <ul><li><button class="opt" type="button" aria-pressed="false">별거 아닌 것 같아서</button></li><li><button class="opt" type="button" aria-pressed="false">올릴 곳이 마땅치 않아서</button></li><li><button class="opt" type="button" aria-pressed="false">반응이 없을까 봐</button></li><li><button class="opt" type="button" aria-pressed="false">보는 사람이 너무 많아서</button></li><li><button class="opt" type="button" aria-pressed="false">타이밍을 놓쳐서</button></li><li><button class="opt" type="button" aria-pressed="false">귀찮아서</button></li><li><button class="opt" type="button" aria-pressed="false">기타</button></li></ul>
+      </div>
+    </div>
+
+    <div class="line" data-if="canRecall"></div>
+
+    <div class="branches" style="--n:4" id="g7" data-step data-if="canRecall">
+      <div class="branch">
+        <button class="pick" type="button" aria-pressed="false">별거 아닌 것 같아서<span class="tap">선택</span></button>
+        <ul class="qs"><li><span class="ask-text">“별거 아니라고 느낀 건 왜야? 누가 보면 어떨 것 같았어?”</span></li></ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+      <div class="branch">
+        <button class="pick" type="button" aria-pressed="false">타이밍을 놓쳐서<span class="tap">선택</span></button>
+        <ul class="qs"><li><span class="ask-text">“언제 보내려다 놓쳤어? 나중에 보내면 안 되는 이유가 있었어?”</span></li></ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+      <div class="branch">
+        <button class="pick" type="button" aria-pressed="false">반응이 없을까 봐<span class="tap">선택</span></button>
+        <ul class="qs"><li><span class="ask-text">“전에 보냈는데 반응이 없던 적 있어? 그때 어땠어?”</span></li></ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+      <div class="branch">
+        <button class="pick" type="button" aria-pressed="false">그 밖의 이유<span class="tap">선택</span></button>
+        <ul class="qs">
+          <li><span class="ask-text">보는 사람이나 올릴 곳 때문이면 “어디에 올리려다 말았어? 누구만 봤으면 했어?”</span></li>
+          <li><span class="ask-text">귀찮아서면 “뭐가 귀찮았어? 찍는 거, 고르는 거, 보내는 거 중에?”</span></li>
+        </ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="node" id="q8" data-step>
+      <span class="caption step">질문 8</span>
+      <p class="q">“최근에 친구가 어떻게 지내는지 궁금했던 때 있어? 그때 뭘 했어?”</p>
+      <span class="hint">아무것도 안 했다면 “왜 따로 안 물어봤어?”</span>
+      <label class="memo-in"><span class="caption">적을 것 · 언제, 누가 궁금했는지, 그때 한 일. 안 물어봤다면 그 이유</span><textarea class="f-text" data-note="curious" rows="2"></textarea></label>
+      <button class="nextbtn" type="button">다음 ↓</button>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="node" id="q9" data-step>
+      <span class="caption step">질문 9</span>
+      <p class="q">“너는 인스타처럼, 친한 친구 말고 다른 사람들도 보는 곳에 일상을 올린 적 있어? 가장 최근엔 언제였어?”</p>
+      <label class="memo-in"><span class="caption">적을 것 · 어디에, 누가 보는 곳인지, 가장 최근엔 언제. 없으면 비워 둬요</span><textarea class="f-text" data-note="wide" rows="2"></textarea></label>
+      <p class="guide">아래 칸에서 상대의 답을 눌러요.</p>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="branches narrow" style="--n:2" id="g9" data-step>
+      <div class="branch">
+        <button class="pick" type="button" aria-pressed="false">올린 적 있다<span class="tap">선택</span></button>
+        <ul class="qs">
+          <li><span class="ask-text">“그건 왜 친한 친구들한테만 보내지 않고 거기에 올렸어?”</span></li>
+          <li><span class="ask-text">“친한 친구한테만 따로 보낸 것도 있어? 거기에 올린 것과는 뭐가 달랐어?”</span></li>
+        </ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+      <div class="branch">
+        <button class="pick" type="button" aria-pressed="false">올린 적 없다<span class="tap">선택</span></button>
+        <ul class="qs">
+          <li><span class="ask-text">“올려 볼까 한 적은 있어? 그때 왜 안 올렸어?”</span></li>
+          <li><span class="ask-text">없다면 “그런 곳에 안 올리는 이유가 있어?”</span></li>
+        </ul>
+        <button class="nextbtn" type="button">다음 ↓</button>
+      </div>
+    </div>
+
+    <div class="line"></div>
+
+    <div class="node end" id="end" data-step>
+      <span class="caption step">끝낼 때 할 말</span>
+      <p class="say">고마워, 큰 도움이 됐어! 비슷하게 쓰다 그만둔 친구 있으면 설문 좀 전해 줄래?</p>
+      <p class="guide">끊고 나서 바로 적어요.</p>
+      <label class="memo-in" style="margin-top:8px"><span class="caption">적을 것 · 놀란 점 (예상과 달랐던 말이나 행동)</span><textarea class="f-text" data-note="surprise" rows="2"></textarea></label>
+      <p class="hypo"><span class="caption">가설</span>친구들과 일상을 나누고 싶은 사람이 매시간 사진이나 매일 일기를 요구받으면 부담스러워 며칠 만에 그만둔다.</p>
+      <label class="memo-in"><span class="caption">적을 것 · 가설과 같은 점</span><textarea class="f-text" data-note="same" rows="2"></textarea></label>
+      <label class="memo-in"><span class="caption">적을 것 · 가설과 다른 점</span><textarea class="f-text" data-note="differ" rows="2"></textarea></label>
+      <button class="cta" id="openMemo" type="button">메모 확인하고 복사하기</button>
+      <span class="caption">다음 사람은 복사한 뒤 위의 ‘초기화’를 눌러요.</span>
+    </div>
+  </div>
+</main>
+
+<dialog class="memo" id="memo" aria-labelledby="memoTitle">
+  <div class="m-head">
+    <div>
+      <h2 id="memoTitle">인터뷰 메모</h2>
+      <p class="caption">여기서 고쳐도 돼요. 해당 없는 줄은 비워 둬요.</p>
+    </div>
+    <button class="m-close" type="button" data-close>닫기</button>
+  </div>
+  <div class="m-body">
+    <div id="memoFields"></div>
+    <details class="m-preview">
+      <summary>붙여 넣을 내용 미리 보기</summary>
+      <pre id="memoPreview"></pre>
+    </details>
+  </div>
+  <div class="m-foot">
+    <p class="caption" id="memoHelp">복사해서 <code>02_interview.md</code>의 ‘3. 인터뷰’에 붙여 넣어요.</p>
+    <div class="m-actions">
+      <button class="ghost" type="button" id="memoSave">파일로 저장</button>
+      <button class="cta" type="button" id="memoCopy">복사하기</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="ask" id="confirm" aria-labelledby="confirmTitle">
+  <div class="ask-in">
+    <h2 id="confirmTitle">적은 메모를 모두 지울까요?</h2>
+    <p>복사하거나 저장하지 않은 내용은 되돌릴 수 없어요.</p>
+    <div class="m-actions">
+      <button class="ghost" type="button" data-close>취소</button>
+      <button class="danger" type="button" id="confirmYes">지우기</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+(() => {
+  const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+  const $id = id => document.getElementById(id);
+  const KEY = 'interview-flow-memo-v2';
+
+  // 고른 답(state)과 적은 말(store)이 전부예요. 화면은 늘 이 둘을 보고 다시 그려요.
+  const state = { used: null, recall: null }; // used: quit | still | never, recall: yes | no
+  const store = { text: {}, one: {}, multi: {} };
+  let dirty = false; // 복사하거나 저장한 뒤로 바뀐 것이 있는지
+
+  // 보여 줄 조건. 질문 1을 아직 안 골랐으면 ‘쓰다가 그만둔 사람’의 길을 보여 줘요.
+  const COND = {
+    user: () => state.used !== 'never',
+    quit: () => state.used !== 'never' && state.used !== 'still',
+    still: () => state.used === 'still',
+    never: () => state.used === 'never',
+    recall: () => state.recall === 'yes',
+    canRecall: () => state.recall !== 'no',
+  };
+  const USED = { '그만둠': 'quit', '지금도 씀': 'still', '안 써 봄': 'never' };
+
+  /* ───── 메모 칸 목록 ─────
+     only: 그 조건일 때만 보이는 줄, one: 하나만 고르는 선택지, group: 흐름의 갈림 칸과 같은 선택지,
+     line: 한 줄 입력, noText: 선택지만 */
+  const FIELDS = [
+    { k: 'who', label: '어떤 사람인지', line: true, ph: '이름 말고 나이대와 하는 일. 예: 30대 직장인' },
+    { k: 'method', label: '방법', one: ['전화', '메신저'], noText: true },
+    { k: 'date', label: '날짜', line: true },
+    { k: 'used', label: '앱을 써 봤는지', one: Object.keys(USED), noText: true },
+    { k: 'never', label: '앱을 안 깐 이유', ph: '누가 하자고 했는지, 안 깐 이유', only: 'never' },
+    { k: 'start', label: '어떤 앱, 시작 계기와 인원', only: 'user' },
+    { k: 'use', label: '처음 일주일에 쓴 모습', only: 'user' },
+    { k: 'annoy', label: '가장 귀찮았던 순간', ph: '그 사람 말 그대로', only: 'user' },
+    { k: 'notif', label: '알림 설정을 바꿔 봤는지', one: ['바꿀 수 있는 걸 몰랐다', '알았지만 안 바꿨다', '바꾸거나 꺼 봤다'], only: 'user' },
+    { k: 'period', label: '쓴 기간', one: ['3일 이내', '1주일 이내', '1달 이내', '3달 이내', '3달 넘게'], noText: true, only: 'user' },
+    { k: 'still', label: '그만둘까 생각한 때와 계속한 이유', only: 'still' },
+    { k: 'last', label: '마지막으로 올린 무렵에 있었던 일', group: 'g4', only: 'quit' },
+    { k: 'order', label: '놓친 게 먼저였는지, 친구들이 멈춘 게 먼저였는지', one: ['놓친 게 먼저', '친구들이 먼저', '거의 같이', '기억 안 남'], only: 'quit' },
+    { k: 'miss', label: '안 쓰게 된 뒤 아쉬웠던 순간', only: 'quit' },
+    { k: 'now', label: '지금 일상을 보여 주는 방법', ph: '누구에게, 어디로, 가장 최근엔 언제' },
+    { k: 'unsentWhat', label: '보여 주려다 만 것', ph: '무엇이었는지, 누구에게 보내려 했는지', one: ['떠오른 것 없음'], oneKey: 'norecall' },
+    { k: 'unsentWhy', label: '안 보낸 이유', group: 'g7', noText: true, only: 'canRecall' },
+    { k: 'curious', label: '친구가 궁금했던 때와 한 일' },
+    { k: 'wide', label: '친구 말고 다른 사람도 보는 곳', group: 'g9', ph: '어디에, 누가 보는 곳인지, 가장 최근엔 언제' },
+    { k: 'surprise', label: '놀란 점' },
+    { k: 'same', label: '가설과 같은 점' },
+    { k: 'differ', label: '가설과 다른 점' },
+  ];
+  const GROUPS = FIELDS.filter(f => f.group);
+  const SUB_LABEL = {
+    'wide:올린 적 있다': '거기에 올린 이유, 친구에게만 보낸 것과 다른 점',
+    'wide:올린 적 없다': '올려 볼까 한 적, 안 올린 이유',
+  };
+  // 읽어 준 설문 선택지: 어느 메모 줄에 남길지, 누르면 어느 갈림 칸을 고를지
+  const OPTS = {
+    q3: { field: 'annoy' },
+    q4: { field: 'last', group: 'g4', map: {
+      '알림이 귀찮아서 끄거나 앱을 지웠다': '알림이 귀찮았다',
+      '바빠서 몇 번 놓친 뒤로 안 열게 됐다': '놓쳤다',
+      '올릴 게 없는 날이 이어졌다': '그 밖의 이야기',
+      '친구들이 먼저 안 올리기 시작했다': '친구들이 멈췄다',
+      '딱히 이유 없이 잊어버렸다': '그 밖의 이야기',
+      '기타': '그 밖의 이야기',
+    } },
+    q7: { field: 'unsentWhy', group: 'g7', map: {
+      '별거 아닌 것 같아서': '별거 아닌 것 같아서',
+      '올릴 곳이 마땅치 않아서': '그 밖의 이유',
+      '반응이 없을까 봐': '반응이 없을까 봐',
+      '보는 사람이 너무 많아서': '그 밖의 이유',
+      '타이밍을 놓쳐서': '타이밍을 놓쳐서',
+      '귀찮아서': '그 밖의 이유',
+      '기타': '그 밖의 이유',
+    } },
+  };
+  const optKeyOf = field => Object.keys(OPTS).find(k => OPTS[k].field === field);
+  // 고른 설문 선택지를 설문에 나온 순서대로
+  const optsPicked = key => $$(`[data-opt="${key}"] .opt`).map(b => b.textContent).filter(t => (store.multi[key] || []).includes(t));
+
+  const memo = $id('memo');
+  const confirmBox = $id('confirm');
+  const preview = $id('memoPreview');
+  const statusEl = $id('status');
+  const nameOf = card => card.querySelector('.pick').firstChild.textContent.trim();
+  const cardsOf = g => $$('#' + g + ' .branch');
+  const picks = g => cardsOf(g).filter(c => c.classList.contains('selected')).map(nameOf);
+  const fieldEl = k => memo.querySelector(`.field[data-k="${k}"]`);
+  const isOff = el => !!el.closest('[hidden]');
+  const pad = n => String(n).padStart(2, '0');
+  const today = () => {
+    const d = new Date();
+    return `${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})`;
+  };
+  // 날짜는 저절로 들어가니 빼고, 고르거나 적은 것이 하나도 없는지
+  const isEmpty = () => !state.used && !state.recall
+    && !Object.entries(store.text).some(([k, v]) => k !== 'date' && v && v.trim())
+    && !Object.values(store.one).some(Boolean)
+    && !Object.values(store.multi).some(a => a && a.length)
+    && !GROUPS.some(f => picks(f.group).length);
+
+  function setBranch(card, on) {
+    card.classList.toggle('selected', on);
+    card.querySelector('.pick').setAttribute('aria-pressed', String(on));
+  }
+  const clearGroup = g => cardsOf(g).forEach(c => setBranch(c, false));
+
+  // 하나만 고르는 선택지. ‘앱을 써 봤는지’와 ‘떠오른 것 없음’은 흐름에서 고른 답 그대로예요.
+  function getOne(k) {
+    if (k === 'used') return Object.keys(USED).find(n => USED[n] === state.used) || null;
+    if (k === 'norecall') return state.recall === 'no' ? '떠오른 것 없음' : null;
+    return store.one[k] || null;
+  }
+  function setOne(k, v) {
+    if (k === 'used') state.used = v ? USED[v] : null;
+    else if (k === 'norecall') state.recall = v ? 'no' : null;
+    else if (v) store.one[k] = v;
+    else delete store.one[k];
+  }
+
+  /* ───── 메모 칸 만들기 ───── */
+  function noteBlock(key, caption, ph, cls) {
+    const label = document.createElement('label');
+    label.className = 'memo-in' + (cls ? ' ' + cls : '');
+    const cap = document.createElement('span');
+    cap.className = 'caption';
+    cap.textContent = caption;
+    const t = document.createElement('textarea');
+    t.className = 'f-text';
+    t.rows = 2;
+    t.dataset.note = key;
+    t.placeholder = ph || '';
+    label.append(cap, t);
+    return label;
+  }
+  function chipRow(values, label) {
+    const row = document.createElement('div');
+    row.className = 'm-chips';
+    row.setAttribute('role', 'group');
+    row.setAttribute('aria-label', label);
+    values.forEach(v => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mchip';
+      b.textContent = v;
+      b.setAttribute('aria-pressed', 'false');
+      row.append(b);
+    });
+    return row;
+  }
+
+  // 흐름의 갈림 칸마다, 고르면 나타나는 메모 칸
+  GROUPS.forEach(f => cardsOf(f.group).forEach(card => {
+    card.querySelector('.nextbtn').before(noteBlock(f.k + ':' + nameOf(card), '적을 것 · 위 질문에 답한 말 그대로', '', 'br-only'));
+  }));
+
+  // 끝의 메모 창
+  FIELDS.forEach(f => {
+    const wrap = document.createElement('div');
+    wrap.className = 'field';
+    wrap.dataset.k = f.k;
+    const head = document.createElement('div');
+    head.className = 'f-head';
+    const label = document.createElement(f.noText ? 'span' : 'label');
+    label.className = 'f-label';
+    label.textContent = f.label;
+    if (!f.noText) label.htmlFor = 'm-' + f.k;
+    head.append(label);
+    wrap.append(head);
+    if (f.one) {
+      const row = chipRow(f.one, f.label);
+      row.dataset.one = f.oneKey || f.k;
+      wrap.append(row);
+    }
+    if (f.group) {
+      const row = chipRow(cardsOf(f.group).map(nameOf), f.label);
+      row.dataset.group = f.group;
+      wrap.append(row);
+    }
+    if (!f.noText) {
+      const t = document.createElement(f.line ? 'input' : 'textarea');
+      t.className = 'f-text';
+      t.id = 'm-' + f.k;
+      t.dataset.note = f.k;
+      if (f.line) { t.type = 'text'; t.autocomplete = 'off'; } else t.rows = 2;
+      t.placeholder = f.ph || (f.one || f.group ? '덧붙일 말' : '');
+      wrap.append(t);
+    }
+    if (optKeyOf(f.k)) {
+      const p = document.createElement('p');
+      p.className = 'caption f-opts';
+      p.dataset.optof = optKeyOf(f.k);
+      wrap.append(p);
+    }
+    if (f.group) {
+      cardsOf(f.group).map(nameOf).forEach(name => {
+        const key = f.k + ':' + name;
+        const sub = noteBlock(key, SUB_LABEL[key] || name, '들은 말 그대로', 'sub-note');
+        sub.dataset.sub = name;
+        sub.dataset.of = f.group;
+        wrap.append(sub);
+      });
+    }
+    $id('memoFields').append(wrap);
+  });
+
+  /* ───── 붙여 넣을 글 ───── */
+  function toMarkdown() {
+    const txt = (k, indent) => (store.text[k] || '').trim().replace(/\s*\n\s*/g, '\n' + indent);
+    const lines = [`### 인터뷰 — ${txt('who', ' ') || '(어떤 사람인지)'}`, ''];
+    FIELDS.forEach(f => {
+      if (f.k === 'who' || (f.only && !COND[f.only]())) return;
+      const chosen = f.one ? [getOne(f.oneKey || f.k)].filter(Boolean) : f.group ? picks(f.group) : [];
+      const text = f.noText ? '' : txt(f.k, '  ');
+      lines.push(`- ${f.label}: ${[chosen.join(', '), text].filter(Boolean).join(' — ')}`.trimEnd());
+      const picked = optKeyOf(f.k) ? optsPicked(optKeyOf(f.k)) : [];
+      if (picked.length) lines.push(`  - 설문 선택지에서 고른 것: ${picked.join(', ')}`);
+      if (f.group) picks(f.group).forEach(name => {
+        const key = f.k + ':' + name;
+        const t = txt(key, '    ');
+        if (t) lines.push(`  - ${SUB_LABEL[key] || name}: ${t}`);
+      });
+    });
+    return lines.join('\n') + '\n';
+  }
+
+  /* ───── 다시 그리기 ───── */
+  function render() {
+    // 해당 없는 질문은 숨겨요.
+    $$('[data-if]').forEach(el => { el.hidden = !COND[el.dataset.if](); });
+    $$('.choice').forEach(b => b.setAttribute('aria-pressed', String(state[b.dataset.set] === b.dataset.val)));
+    $$('.branches').forEach(g => g.classList.toggle('chosen', !!g.querySelector('.branch.selected')));
+
+    // 같은 내용을 보는 칸은 모두 같은 값으로 맞춰요.
+    $$('[data-note]').forEach(el => {
+      const v = store.text[el.dataset.note] || '';
+      if (el.value !== v) el.value = v;
+    });
+    $$('.m-chips[data-one]').forEach(row => {
+      const v = getOne(row.dataset.one);
+      $$('.mchip', row).forEach(b => b.setAttribute('aria-pressed', String(b.textContent === v)));
+    });
+    $$('.m-chips[data-group]').forEach(row => {
+      const sel = picks(row.dataset.group);
+      $$('.mchip', row).forEach(b => b.setAttribute('aria-pressed', String(sel.includes(b.textContent))));
+    });
+    $$('.opt').forEach(b => {
+      const list = store.multi[b.closest('[data-opt]').dataset.opt] || [];
+      b.setAttribute('aria-pressed', String(list.includes(b.textContent)));
+    });
+    $$('.f-opts', memo).forEach(p => {
+      const picked = optsPicked(p.dataset.optof);
+      p.hidden = picked.length === 0;
+      p.textContent = '설문 선택지에서 고른 것: ' + picked.join(', ');
+    });
+    $$('.sub-note', memo).forEach(s => { s.hidden = !picks(s.dataset.of).includes(s.dataset.sub); });
+    FIELDS.forEach(f => { if (f.only) fieldEl(f.k).hidden = !COND[f.only](); });
+    preview.textContent = toMarkdown();
+  }
+
+  /* ───── 자동 저장 ─────
+     이 브라우저 안에 저장해요. 저장할 수 없는 창이면 위쪽에 알려요. */
+  let storageOk = false;
+  try {
+    localStorage.setItem(KEY + ':t', '1');
+    storageOk = localStorage.getItem(KEY + ':t') === '1';
+    localStorage.removeItem(KEY + ':t');
+  } catch (_) {}
+
+  function noStorage() {
+    storageOk = false;
+    statusEl.textContent = '자동 저장 안 됨';
+    statusEl.classList.add('warn');
+    $id('noSave').hidden = false;
+  }
+  function curId() {
+    const el = document.querySelector('.current');
+    if (!el) return 's0';
+    return el.classList.contains('branch') ? el.parentElement.id + ':' + nameOf(el) : el.id;
+  }
+  function save() {
+    if (!storageOk) return;
+    try {
+      localStorage.setItem(KEY, JSON.stringify({
+        state, text: store.text, one: store.one, multi: store.multi,
+        sel: Object.fromEntries(GROUPS.map(f => [f.group, picks(f.group)])),
+        cur: curId(), dirty,
+      }));
+      const d = new Date();
+      statusEl.textContent = isEmpty() ? '자동 저장 켜짐' : `자동 저장됨 ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+    } catch (_) { noStorage(); }
+  }
+  function changed() {
+    dirty = true;
+    render();
+    save();
+  }
+  // 저장이 안 되는 창에서 적은 것이 있으면, 닫기 전에 한 번 물어요.
+  window.addEventListener('beforeunload', e => {
+    if (storageOk || !dirty || isEmpty()) return;
+    e.preventDefault();
+    e.returnValue = '';
+  });
+
+  /* ───── 이동 ───── */
+  // 부드럽게 이동해요. 부드러운 이동이 아예 시작되지 않는 창에서만 바로 그 자리로 옮겨요.
+  // 이동이 시작된 뒤에는 건드리지 않아서, 직접 스크롤해도 화면이 되돌아가지 않아요.
+  let settle;
+  function scrollToY(y) {
+    const top = Math.max(0, Math.min(y, document.documentElement.scrollHeight - innerHeight));
+    const from = window.scrollY;
+    clearTimeout(settle);
+    window.scrollTo({ top, behavior: reduce ? 'auto' : 'smooth' });
+    settle = setTimeout(() => {
+      if (Math.abs(window.scrollY - from) < 1 && Math.abs(top - from) > 4) window.scrollTo({ top, behavior: 'auto' });
+    }, 160);
+  }
+  ['wheel', 'touchstart'].forEach(ev => window.addEventListener(ev, () => clearTimeout(settle), { passive: true }));
+  const firstInput = el => el && $$('.f-text', el).find(t => t.offsetParent !== null);
+
+  function setCurrent(el) {
+    $$('.current').forEach(x => x.classList.remove('current'));
+    void el.offsetWidth;
+    el.classList.add('current');
+  }
+  // 다음 단계에 테두리를 빛내고 그곳으로 이동해요. 메모 칸이 있으면 바로 적을 수 있게 커서를 둬요.
+  function go(el) {
+    if (!el) return;
+    setCurrent(el);
+    const margin = parseFloat(getComputedStyle(el).scrollMarginTop) || 0;
+    scrollToY(el.getBoundingClientRect().top + window.scrollY - margin);
+    const input = finePointer && firstInput(el);
+    if (input) input.focus({ preventScroll: true });
+    save();
+  }
+  // 숨긴 질문과 갈림 묶음은 건너뛰어요. 갈림 칸은 직접 눌러서 들어가요.
+  function nextAfter(from) {
+    const steps = $$('[data-step]');
+    for (let i = steps.indexOf(from) + 1; i < steps.length; i++) {
+      const s = steps[i];
+      if (isOff(s) || s.classList.contains('branches')) continue;
+      return s;
+    }
+    return null;
+  }
+
+  function openMemo() {
+    if (!store.text.date) store.text.date = today();
+    render();
+    save();
+    memo.showModal();
+    memo.querySelector('.m-body').scrollTop = 0;
+  }
+  function resetAll() {
+    state.used = null;
+    state.recall = null;
+    store.text = {};
+    store.one = {};
+    store.multi = {};
+    GROUPS.forEach(f => clearGroup(f.group));
+    dirty = false;
+    if (storageOk) {
+      try { localStorage.removeItem(KEY); } catch (_) {}
+      statusEl.textContent = '자동 저장 켜짐';
+    }
+    render();
+    setCurrent($id('s0'));
+    scrollToY(0);
+  }
+
+  /* ───── 누르기 ───── */
+  document.addEventListener('click', e => {
+    const t = e.target;
+
+    // 창 바깥이나 닫기 버튼
+    if (t instanceof HTMLDialogElement) { t.close(); return; }
+    if (t.closest('[data-close]')) { t.closest('dialog').close(); return; }
+
+    // 메모의 선택지
+    const chip = t.closest('.mchip');
+    if (chip) {
+      const row = chip.closest('.m-chips');
+      const text = chip.textContent;
+      if (row.dataset.one) {
+        setOne(row.dataset.one, getOne(row.dataset.one) === text ? null : text);
+      } else {
+        const card = cardsOf(row.dataset.group).find(c => nameOf(c) === text);
+        setBranch(card, !card.classList.contains('selected'));
+      }
+      changed();
+      return;
+    }
+
+    // 읽어 준 설문 선택지: 누르면 메모에 남고, 맞는 갈림 칸이 있으면 그 칸으로 가요.
+    const opt = t.closest('.opt');
+    if (opt) {
+      const key = opt.closest('[data-opt]').dataset.opt;
+      const text = opt.textContent;
+      const list = store.multi[key] || (store.multi[key] = []);
+      const on = !list.includes(text);
+      if (on) list.push(text); else list.splice(list.indexOf(text), 1);
+      const cfg = OPTS[key];
+      const card = on && cfg.group ? cardsOf(cfg.group).find(c => nameOf(c) === cfg.map[text]) : null;
+      if (card) setBranch(card, true);
+      changed();
+      if (card) go(card);
+      return;
+    }
+
+    // 시간이 없을 때 건너뛰는 버튼
+    const skip = t.closest('.skipbtn');
+    if (skip) { go($id(skip.dataset.go)); return; }
+
+    // 흐름의 답 버튼
+    const choice = t.closest('.choice');
+    if (choice) {
+      const key = choice.dataset.set;
+      const val = choice.dataset.val;
+      const on = state[key] !== val;
+      state[key] = on ? val : null;
+      changed();
+      if (!on) return;
+      if (choice.dataset.go) { go($id(choice.dataset.go)); return; }
+      const input = firstInput(choice.closest('[data-step]'));
+      if (input) input.focus();
+      return;
+    }
+
+    // 갈림 칸
+    const pick = t.closest('button.pick');
+    if (pick) {
+      const card = pick.closest('.branch');
+      const on = !card.classList.contains('selected');
+      setBranch(card, on);
+      changed();
+      if (on) go(card);
+      return;
+    }
+
+    const next = t.closest('.nextbtn');
+    if (next) {
+      const from = next.closest('.branches') || next.closest('[data-step]');
+      if (from.id === 's0' && !store.text.date) { store.text.date = today(); render(); }
+      go(nextAfter(from));
+      return;
+    }
+
+    if (t.closest('#openMemo, #memoTop')) { openMemo(); return; }
+
+    if (t.closest('#reset')) {
+      if (isEmpty()) resetAll(); else confirmBox.showModal();
+      return;
+    }
+    if (t.closest('#confirmYes')) {
+      confirmBox.close();
+      resetAll();
+    }
+  });
+
+  document.addEventListener('input', e => {
+    const key = e.target.dataset && e.target.dataset.note;
+    if (!key) return;
+    store.text[key] = e.target.value;
+    changed();
+  });
+
+  // 메모 칸에서 ⌘/Ctrl+Enter를 누르면 다음으로 넘어가요.
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !(e.metaKey || e.ctrlKey) || e.isComposing) return;
+    const el = e.target;
+    if (!el.matches || !el.matches('.f-text') || memo.contains(el)) return;
+    const host = el.closest('.branch, [data-step]');
+    const btn = host && $$('.nextbtn', host).find(b => b.offsetParent !== null);
+    if (btn) { e.preventDefault(); btn.click(); }
+  });
+
+  /* ───── 복사, 저장 ───── */
+  function flash(btn, text) {
+    const old = btn.dataset.label || btn.textContent;
+    btn.dataset.label = old;
+    btn.textContent = text;
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.textContent = old; }, 2000);
+  }
+  // 누른 그 순간에 바로 복사해요. 창 안에 잠깐 글 상자를 만들어 고른 뒤 복사하는 방법이에요.
+  function copyNow(text) {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.readOnly = true;
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0';
+    memo.append(ta);
+    ta.select();
+    ta.setSelectionRange(0, text.length);
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (_) {}
+    ta.remove();
+    return ok;
+  }
+
+  $id('memoCopy').addEventListener('click', async e => {
+    const btn = e.currentTarget;
+    const text = toMarkdown();
+    let ok = copyNow(text);
+    if (!ok && navigator.clipboard) {
+      try { await navigator.clipboard.writeText(text); ok = true; } catch (_) {}
+    }
+    btn.focus();
+    if (ok) {
+      dirty = false;
+      save();
+      flash(btn, '복사했어요');
+      return;
+    }
+    // 복사가 막힌 창이면, 글을 펼치고 골라 둬서 직접 복사할 수 있게 해요.
+    memo.querySelector('.m-preview').open = true;
+    const range = document.createRange();
+    range.selectNodeContents(preview);
+    const sel = window.getSelection();
+    sel.removeAllRanges();
+    sel.addRange(range);
+    preview.scrollIntoView({ block: 'nearest' });
+    $id('memoHelp').textContent = '복사가 안 됐어요. 위에 골라 둔 글을 ⌘+C로 복사하거나 ‘파일로 저장’을 눌러 주세요.';
+    flash(btn, '복사가 안 돼요');
+  });
+
+  $id('memoSave').addEventListener('click', e => {
+    const d = new Date();
+    const name = `interview_${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}_${pad(d.getHours())}${pad(d.getMinutes())}.md`;
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([toMarkdown()], { type: 'text/markdown;charset=utf-8' }));
+    a.download = name;
+    memo.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    dirty = false;
+    save();
+    flash(e.currentTarget, '저장했어요');
+  });
+
+  /* ───── 창을 다시 열었을 때 이어서 하기 ───── */
+  let resume = null;
+  let restored = false;
+  if (storageOk) {
+    try {
+      const d = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (d && typeof d === 'object') {
+        if (d.state) {
+          state.used = d.state.used || null;
+          state.recall = d.state.recall || null;
+        }
+        store.text = d.text || {};
+        store.one = d.one || {};
+        store.multi = d.multi || {};
+        Object.entries(d.sel || {}).forEach(([g, names]) => cardsOf(g).forEach(c => setBranch(c, names.includes(nameOf(c)))));
+        dirty = !!d.dirty;
+        const [id, name] = String(d.cur || 's0').split(':');
+        resume = $id(id);
+        if (resume && name) resume = cardsOf(id).find(c => nameOf(c) === name) || resume;
+        restored = !isEmpty();
+      }
+    } catch (_) {}
+  }
+  render();
+  if (!storageOk) noStorage();
+  else statusEl.textContent = restored ? '지난 메모를 불러왔어요' : '자동 저장 켜짐';
+  if (resume && resume.id !== 's0' && !isOff(resume)) {
+    $$('.current').forEach(x => x.classList.remove('current'));
+    resume.classList.add('current');
+    resume.scrollIntoView({ block: 'start' });
+  }
+})();
+</script>
+</body>
+</html>

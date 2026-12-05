@@ -1,0 +1,13 @@
+# 비밀 값
+.env*
+
+# 올리지 않는 폴더
+에이전트-팀/
+.claude/
+docs/data/
+
+# 기타
+.DS_Store
+node_modules/
+.next/
+.vercel
