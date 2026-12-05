@@ -8,6 +8,20 @@ docs/data/
 
 # 기타
 .DS_Store
-node_modules/
-.next/
+*.pem
+
+# Next.js와 설치 파일
+/node_modules
+/.next/
+/out/
+/build
+npm-debug.log*
+*.tsbuildinfo
+next-env.d.ts
+
+# 배포
 .vercel
+
+# 작업용 (저장소에 올리지 않음)
+/CLAUDE.md
+/assets/
