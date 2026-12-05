@@ -20,21 +20,3 @@
 | [docs/04_prd.md](docs/04_prd.md) | PRD 1페이지 |
 
 - `docs/02_interview-guide.md`와 `docs/02_interview-flow.html`은 인터뷰할 때 쓴 질문지와 진행 화면이에요.
-
-## 실행하기
-
-1. 처음 한 번만 필요한 프로그램을 설치해요.
-   ```bash
-   npm install
-   ```
-2. 개발 서버를 켜요.
-   ```bash
-   npm run dev
-   ```
-3. 브라우저에서 http://localhost:3000 을 열어요.
-
-Next.js(App Router, TypeScript)와 Tailwind CSS로 만들었고, 강의 스타터 템플릿에서 시작했어요.
-
-## 주의
-
-비밀 키(`.env`, API 키, 비밀번호)는 코드나 GitHub에 올리지 않아요.
