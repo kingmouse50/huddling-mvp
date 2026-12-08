@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 // 로그인해야 들어갈 수 있는 주소
 const PROTECTED_PATHS = ["/home"];
-// 로그인한 사람은 다시 볼 필요가 없는 주소
+// 로그인한 사람은 다시 볼 필요가 없는 주소 (첫 화면 "/"도 같아요)
 const AUTH_PATHS = ["/login", "/signup"];
 
 function startsWithAny(pathname: string, paths: string[]) {
@@ -46,7 +46,10 @@ export async function updateSession(request: NextRequest) {
   let redirectTo: string | null = null;
   if (!isLoggedIn && startsWithAny(pathname, PROTECTED_PATHS)) {
     redirectTo = "/login";
-  } else if (isLoggedIn && startsWithAny(pathname, AUTH_PATHS)) {
+  } else if (
+    isLoggedIn &&
+    (pathname === "/" || startsWithAny(pathname, AUTH_PATHS))
+  ) {
     redirectTo = "/home";
   }
 
