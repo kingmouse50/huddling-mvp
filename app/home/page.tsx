@@ -6,6 +6,7 @@ import { connection } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { logout } from "@/app/actions/auth";
 import { CurrentTopic, CurrentTopicFallback } from "@/app/current-topic";
+import { MyWeek } from "./my-week";
 
 export const metadata: Metadata = { title: "홈 · 한 주에 한 주제" };
 
@@ -15,6 +16,9 @@ export default function HomePage() {
       <h1 className="text-2xl font-semibold">홈</h1>
       <Suspense fallback={<CurrentTopicFallback />}>
         <CurrentTopic />
+      </Suspense>
+      <Suspense fallback={<p className="text-sm opacity-60">불러오는 중…</p>}>
+        <MyWeek />
       </Suspense>
       {/* 로그인 정보를 읽는 부분은 Suspense 안에 둬요(Cache Components 규칙). */}
       <Suspense fallback={<p className="text-sm opacity-60">불러오는 중…</p>}>

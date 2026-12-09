@@ -3,7 +3,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { safeNext } from "@/lib/next-path";
 
 // 로그인해야 들어갈 수 있는 주소
-const PROTECTED_PATHS = ["/home", "/friends", "/invite"];
+const PROTECTED_PATHS = ["/home", "/friends", "/invite", "/photo"];
 // 로그인한 사람은 다시 볼 필요가 없는 주소 (첫 화면 "/"도 같아요)
 const AUTH_PATHS = ["/login", "/signup"];
 
