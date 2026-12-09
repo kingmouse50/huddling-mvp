@@ -18,23 +18,40 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// 새 버전이 올라오면 바로 바꿔 써요.
+self.addEventListener("install", () => self.skipWaiting());
+self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
+
 // 알림을 누르면 그 화면을 열어요.
+// 아이폰은 여기서 정한 주소 대신 앱의 첫 화면(/home)을 여는 때가 있어요.
+// 그래서 "가야 할 주소"를 적어 두고, 앱이 열리면서 그 쪽지를 보고 옮겨 가요.
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
-  const url = new URL(
-    (event.notification.data && event.notification.data.url) || "/home",
-    self.location.origin,
-  ).href;
+  const path = (event.notification.data && event.notification.data.url) || "/home";
+  const url = new URL(path, self.location.origin).href;
   event.waitUntil(
-    self.clients
-      .matchAll({ type: "window", includeUncontrolled: true })
-      .then((list) => {
-        for (const client of list) {
-          if ("navigate" in client && "focus" in client) {
-            return client.navigate(url).then((c) => (c || client).focus());
+    (async () => {
+      const cache = await caches.open("pending-nav");
+      await cache.put(
+        "/__pending-nav",
+        new Response(JSON.stringify({ path, at: Date.now() })),
+      );
+      const list = await self.clients.matchAll({
+        type: "window",
+        includeUncontrolled: true,
+      });
+      for (const client of list) {
+        client.postMessage({ type: "open-path", path });
+        if ("focus" in client) {
+          try {
+            await client.focus();
+            return;
+          } catch {
+            // 앞으로 못 가져오면 아래에서 새로 열어요.
           }
         }
-        return self.clients.openWindow(url);
-      }),
+      }
+      await self.clients.openWindow(url);
+    })(),
   );
 });
