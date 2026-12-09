@@ -63,6 +63,9 @@ async function Me() {
       <Link href="/friends" className="rounded border px-3 py-2 text-center">
         친구
       </Link>
+      <Link href="/settings" className="text-sm underline">
+        설정
+      </Link>
       <form action={logout}>
         <button type="submit" className="rounded border px-3 py-2">
           로그아웃
