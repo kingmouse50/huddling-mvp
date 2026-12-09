@@ -49,6 +49,10 @@ async function Revealed() {
     redirect("/login");
   }
 
+  // S9: 이 주의 공개 화면을 처음 연 때를 한 번만 기록해요. 화면에는 아무것도 안 보여요.
+  // 기록에 실패해도 사진 보는 데는 영향이 없게 해요.
+  await supabase.rpc("record_reveal_view", { p_week_id: revealed.week.id });
+
   // DB 규칙이 나와 친구의 사진만 돌려줘요(공개 중일 때만).
   const { data: photos, error } = await supabase
     .from("photos")
