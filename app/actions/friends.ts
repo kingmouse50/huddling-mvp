@@ -1,5 +1,6 @@
 "use server";
 
+import { refresh } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isInviteCode } from "@/lib/next-path";
@@ -39,4 +40,23 @@ export async function createInvite() {
     redirect("/friends?full=1");
   }
   redirect("/friends");
+}
+
+export type FriendActionState = { ok: boolean; message?: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+// "끊기": 두 사람 사이를 한 번에 끊어요. 상대에게 알리지 않아요(decisions 12).
+export async function removeFriend(friendId: string): Promise<FriendActionState> {
+  const failed = { ok: false, message: "끊지 못했어요. 잠시 뒤에 다시 해 주세요." };
+  if (!UUID.test(friendId)) return failed;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("remove_friend", {
+    p_friend: friendId,
+  });
+  if (error || (data !== "ok" && data !== "not_friend")) return failed;
+
+  refresh();
+  return { ok: true };
 }

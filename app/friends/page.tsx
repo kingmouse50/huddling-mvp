@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createInvite } from "@/app/actions/friends";
 import { CopyLinkButton } from "./copy-link-button";
 import { CreateInviteButton } from "./create-invite-button";
+import { UnfriendButton } from "./unfriend-button";
 
 export const metadata: Metadata = { title: "친구 · 한 주에 한 주제" };
 
@@ -75,11 +76,11 @@ async function Friends({
 
   // 친구의 닉네임만 읽어요. 이번 주에 올렸는지는 표시하지 않아요(PRD 지킬 것 2).
   const friendIds = (rows ?? []).map((row) => row.friend_id as string);
-  let nicknames: string[] = [];
+  let friends: { id: string; nickname: string }[] = [];
   if (friendIds.length > 0) {
-    const { data: friends, error } = await supabase
+    const { data: profiles, error } = await supabase
       .from("profiles")
-      .select("nickname")
+      .select("id, nickname")
       .in("id", friendIds);
     if (error) {
       return (
@@ -88,9 +89,12 @@ async function Friends({
         </p>
       );
     }
-    nicknames = (friends ?? [])
-      .map((friend) => friend.nickname as string)
-      .sort((a, b) => a.localeCompare(b, "ko"));
+    friends = (profiles ?? [])
+      .map((profile) => ({
+        id: profile.id as string,
+        nickname: profile.nickname as string,
+      }))
+      .sort((a, b) => a.nickname.localeCompare(b.nickname, "ko"));
   }
 
   // 지금 열어 본 주소(내 컴퓨터든 배포 주소든)로 초대 링크를 만들어요.
@@ -152,16 +156,20 @@ async function Friends({
       </section>
 
       <section aria-label="친구 목록" className="flex flex-col gap-2">
-        <h2 className="font-semibold">친구 {nicknames.length}명</h2>
-        {nicknames.length === 0 ? (
+        <h2 className="font-semibold">친구 {friends.length}명</h2>
+        {friends.length === 0 ? (
           <p className="text-sm opacity-70">
             아직 친구가 없어요. 링크를 만들어 보내 보세요.
           </p>
         ) : (
           <ul className="flex flex-col divide-y rounded border">
-            {nicknames.map((nickname, index) => (
-              <li key={`${nickname}-${index}`} className="px-3 py-2">
-                {nickname}
+            {friends.map((friend) => (
+              <li
+                key={friend.id}
+                className="flex items-center justify-between gap-3 px-3 py-2"
+              >
+                <span className="truncate">{friend.nickname}</span>
+                <UnfriendButton id={friend.id} nickname={friend.nickname} />
               </li>
             ))}
           </ul>
