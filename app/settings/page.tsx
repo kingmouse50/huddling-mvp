@@ -1,14 +1,59 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
+import { createClient } from "@/lib/supabase/server";
 import { DeleteAccountButton } from "./delete-account-button";
+import { PushToggle } from "./push-toggle";
+import { ReminderForm } from "./reminder-form";
 
 export const metadata: Metadata = { title: "설정 · 한 주에 한 주제" };
+
+// 내 리마인드 설정을 읽어서 고르는 칸에 채워요.
+async function Reminder() {
+  await connection();
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("reminders")
+    .select("weekday, at_minute, enabled")
+    .maybeSingle();
+
+  const initial = data
+    ? {
+        weekday: data.weekday as number,
+        time: `${String(Math.floor((data.at_minute as number) / 60)).padStart(2, "0")}:${String((data.at_minute as number) % 60).padStart(2, "0")}`,
+        enabled: data.enabled as boolean,
+      }
+    : null;
+  return <ReminderForm initial={initial} />;
+}
 
 // 로그인하지 않은 사람은 proxy.ts가 /login으로 보내요.
 export default function SettingsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 p-6">
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-8 p-6">
       <h1 className="text-2xl font-semibold">설정</h1>
+
+      <section aria-label="알림" className="flex flex-col gap-3">
+        <h2 className="font-semibold">알림</h2>
+        <p className="text-sm opacity-70">
+          알림은 한 주에 많아야 두 번 와요. 일요일 밤 10시 공개 알림, 그리고
+          아래에서 정한 리마인드예요.
+        </p>
+        <PushToggle />
+      </section>
+
+      <section aria-label="리마인드" className="flex flex-col gap-3">
+        <h2 className="font-semibold">리마인드</h2>
+        <p className="text-sm opacity-70">
+          정한 요일과 시각까지 이번 주 사진을 안 올렸을 때만 한 번 와요. 몇 분
+          늦게 올 수 있어요.
+        </p>
+        <Suspense fallback={<p className="text-sm opacity-60">불러오는 중…</p>}>
+          <Reminder />
+        </Suspense>
+      </section>
+
       <section aria-label="탈퇴" className="flex flex-col gap-3">
         <h2 className="font-semibold">탈퇴</h2>
         <p className="text-sm opacity-70">
@@ -22,6 +67,7 @@ export default function SettingsPage() {
         </ul>
         <DeleteAccountButton />
       </section>
+
       <Link href="/home" className="text-sm underline">
         ← 홈으로
       </Link>
