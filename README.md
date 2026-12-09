@@ -12,5 +12,8 @@
 | [docs/02_interview.md](docs/02_interview.md) | 설문 36명과 인터뷰 3명 정리 |
 | [docs/03_domain-story.md](docs/03_domain-story.md) | 도메인 스토리 (지금 방식과 바뀐 방식) |
 | [docs/04_prd.md](docs/04_prd.md) | PRD 1페이지 |
+| [docs/decisions.md](docs/decisions.md) | 만들기 전에 정한 것 21개와 그 뒤에 바꾼 것 |
+| [docs/slices.md](docs/slices.md) | 만드는 순서(슬라이스 15개)와 상태 |
+| [docs/05_plan-check.md](docs/05_plan-check.md) | 기획과 만든 것을 맞춰 본 점검 |
 
 - `docs/02_interview-guide.md`와 `docs/02_interview-flow.html`은 인터뷰할 때 쓴 질문지와 진행 화면이에요.

@@ -63,7 +63,8 @@ export default function SettingsPage() {
           <li>계정(이메일, 닉네임)</li>
           <li>내가 올린 사진과 글, 거기에 붙은 스티커와 댓글</li>
           <li>내가 친구 사진에 남긴 스티커와 댓글</li>
-          <li>친구 관계</li>
+          <li>친구 관계, 만들어 둔 초대 링크</li>
+          <li>공개 화면을 본 기록, 알림 설정</li>
         </ul>
         <DeleteAccountButton />
       </section>
