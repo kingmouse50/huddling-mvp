@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getRevealedWeek } from "@/lib/weeks";
 import { stickerOf } from "@/lib/stickers";
 import { CommentBox } from "./comment-box";
+import { CommentReactionBar } from "./comment-reaction-bar";
 import { DeletePhotoButton } from "./delete-photo-button";
 import { StickerBar } from "./sticker-bar";
 
@@ -76,7 +77,7 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
   // 댓글: DB 규칙이 "내가 쓴 것"과 "내 사진에 친구가 쓴 것"만 돌려줘요.
   const { data: commentRows } = await supabase
     .from("comments")
-    .select("id, photo_id, user_id, body, created_at")
+    .select("id, photo_id, user_id, body, owner_reaction, created_at")
     .in("photo_id", photoIds)
     .order("created_at", { ascending: true });
   const comments = commentRows ?? [];
@@ -86,8 +87,11 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
   // 내 카드: 사진마다 "닉네임 + 스티커" 목록
   const received = new Map<string, { nickname: string; kind: number }[]>();
   // 친구 카드: 사진마다 내가 쓴 댓글 / 내 카드: 사진마다 "닉네임 + 댓글" 목록
-  const myComments = new Map<string, string>();
-  const receivedComments = new Map<string, { id: string; nickname: string; body: string }[]>();
+  const myComments = new Map<string, { body: string; reaction: number | null }>();
+  const receivedComments = new Map<
+    string,
+    { id: string; nickname: string; body: string; reaction: number | null }[]
+  >();
 
   if (isMine) {
     const giverIds = [
@@ -117,7 +121,12 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
       const nickname = nicknames.get(row.user_id as string);
       if (!nickname) continue;
       const list = receivedComments.get(row.photo_id as string) ?? [];
-      list.push({ id: row.id as string, nickname, body: row.body as string });
+      list.push({
+        id: row.id as string,
+        nickname,
+        body: row.body as string,
+        reaction: (row.owner_reaction as number | null) ?? null,
+      });
       receivedComments.set(row.photo_id as string, list);
     }
   } else {
@@ -125,7 +134,12 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
       if (row.user_id === myId) mine.set(row.photo_id as string, row.kind as number);
     }
     for (const row of comments) {
-      if (row.user_id === myId) myComments.set(row.photo_id as string, row.body as string);
+      if (row.user_id === myId) {
+        myComments.set(row.photo_id as string, {
+          body: row.body as string,
+          reaction: (row.owner_reaction as number | null) ?? null,
+        });
+      }
     }
   }
 
@@ -164,9 +178,18 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
                 {(receivedComments.get(photo.id) ?? []).length > 0 && (
                   <ul aria-label="받은 댓글" className="flex flex-col gap-2">
                     {(receivedComments.get(photo.id) ?? []).map((item) => (
-                      <li key={item.id} className="rounded border p-3 text-sm">
-                        <span className="font-semibold">{item.nickname}</span>{" "}
-                        {item.body}
+                      <li
+                        key={item.id}
+                        className="flex flex-col gap-2 rounded border p-3 text-sm"
+                      >
+                        <p>
+                          <span className="font-semibold">{item.nickname}</span>{" "}
+                          {item.body}
+                        </p>
+                        <CommentReactionBar
+                          commentId={item.id}
+                          current={item.reaction}
+                        />
                       </li>
                     ))}
                   </ul>
@@ -181,7 +204,11 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
                 />
                 <CommentBox
                   photoId={photo.id}
-                  mine={myComments.get(photo.id) ?? null}
+                  mine={myComments.get(photo.id)?.body ?? null}
+                  reaction={
+                    stickerOf(myComments.get(photo.id)?.reaction ?? 0)?.emoji ??
+                    null
+                  }
                 />
               </>
             )}

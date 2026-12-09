@@ -65,3 +65,28 @@ export async function deleteComment(photoId: string): Promise<CommentState> {
   refresh();
   return { ok: true };
 }
+
+// 받은 댓글에 이모티콘 붙이기·바꾸기·떼기(kind가 null이면 떼기). 사진 주인만 돼요.
+export async function setCommentReaction(
+  commentId: string,
+  kind: number | null,
+): Promise<CommentState> {
+  const closed = {
+    ok: false,
+    message: "지금은 이모티콘을 붙일 수 없어요. 공개 기간이 끝났을 수 있어요.",
+  };
+  if (!UUID.test(commentId)) return closed;
+  if (kind !== null && !(Number.isInteger(kind) && kind >= 1 && kind <= 5)) {
+    return closed;
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("set_comment_reaction", {
+    p_comment: commentId,
+    p_kind: kind,
+  });
+  if (error || data !== "ok") return closed;
+
+  refresh();
+  return { ok: true };
+}

@@ -10,9 +10,12 @@ const BODY_MAX = 40;
 export function CommentBox({
   photoId,
   mine,
+  reaction,
 }: {
   photoId: string;
   mine: string | null;
+  // 올린 사람이 내 댓글에 붙인 이모티콘(없으면 null)
+  reaction: string | null;
 }) {
   const [draft, setDraft] = useState("");
   const [message, setMessage] = useState<string | null>(null);
@@ -39,6 +42,12 @@ export function CommentBox({
       <div className="flex flex-col gap-1 rounded border p-3">
         <p className="text-sm opacity-60">내가 남긴 댓글 (올린 사람만 봐요)</p>
         <p>{mine}</p>
+        {reaction && (
+          <p className="text-sm">
+            <span className="opacity-60">올린 사람의 반응</span>{" "}
+            <span className="text-lg">{reaction}</span>
+          </p>
+        )}
         <button
           type="button"
           disabled={pending}
