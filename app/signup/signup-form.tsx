@@ -4,11 +4,12 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { signup } from "@/app/actions/auth";
 
-export function SignupForm() {
+export function SignupForm({ next }: { next?: string | null }) {
   const [state, action, pending] = useActionState(signup, undefined);
 
   return (
     <form action={action} className="flex flex-col gap-3">
+      {next && <input type="hidden" name="next" value={next} />}
       <label className="flex flex-col gap-1">
         <span className="text-sm">이메일</span>
         <input
@@ -56,7 +57,10 @@ export function SignupForm() {
       >
         {pending ? "가입하는 중…" : "가입하기"}
       </button>
-      <Link href="/login" className="text-sm underline">
+      <Link
+        href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
+        className="text-sm underline"
+      >
         이미 가입했어요 → 로그인
       </Link>
     </form>

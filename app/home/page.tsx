@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
@@ -52,6 +53,9 @@ async function Me() {
           닉네임을 찾지 못했어요. profiles 표가 만들어졌는지 확인해 주세요.
         </p>
       )}
+      <Link href="/friends" className="rounded border px-3 py-2 text-center">
+        친구
+      </Link>
       <form action={logout}>
         <button type="submit" className="rounded border px-3 py-2">
           로그아웃

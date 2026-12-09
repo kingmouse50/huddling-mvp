@@ -2,6 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { safeNext } from "@/lib/next-path";
 
 export type AuthFormState = {
   message?: string;
@@ -69,7 +70,8 @@ export async function signup(
     };
   }
 
-  redirect("/home");
+  // 초대 링크로 왔으면 그 화면으로, 아니면 홈으로 가요.
+  redirect(safeNext(formData.get("next")) ?? "/home");
 }
 
 export async function login(
@@ -96,7 +98,8 @@ export async function login(
     return { message: "로그인하지 못했어요. 잠시 뒤에 다시 해 주세요.", fields };
   }
 
-  redirect("/home");
+  // 초대 링크로 왔으면 그 화면으로, 아니면 홈으로 가요.
+  redirect(safeNext(formData.get("next")) ?? "/home");
 }
 
 export async function logout() {
