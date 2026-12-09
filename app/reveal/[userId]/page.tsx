@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getRevealedWeek } from "@/lib/weeks";
 import { stickerOf } from "@/lib/stickers";
+import { CommentBox } from "./comment-box";
 import { DeletePhotoButton } from "./delete-photo-button";
 import { StickerBar } from "./sticker-bar";
 
@@ -72,13 +73,29 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
     .order("created_at", { ascending: true });
   const stickers = stickerRows ?? [];
 
+  // 댓글: DB 규칙이 "내가 쓴 것"과 "내 사진에 친구가 쓴 것"만 돌려줘요.
+  const { data: commentRows } = await supabase
+    .from("comments")
+    .select("id, photo_id, user_id, body, created_at")
+    .in("photo_id", photoIds)
+    .order("created_at", { ascending: true });
+  const comments = commentRows ?? [];
+
   // 친구 카드: 사진마다 내가 붙인 스티커
   const mine = new Map<string, number>();
   // 내 카드: 사진마다 "닉네임 + 스티커" 목록
   const received = new Map<string, { nickname: string; kind: number }[]>();
+  // 친구 카드: 사진마다 내가 쓴 댓글 / 내 카드: 사진마다 "닉네임 + 댓글" 목록
+  const myComments = new Map<string, string>();
+  const receivedComments = new Map<string, { id: string; nickname: string; body: string }[]>();
 
   if (isMine) {
-    const giverIds = [...new Set(stickers.map((row) => row.user_id as string))];
+    const giverIds = [
+      ...new Set([
+        ...stickers.map((row) => row.user_id as string),
+        ...comments.map((row) => row.user_id as string),
+      ]),
+    ];
     const nicknames = new Map<string, string>();
     if (giverIds.length > 0) {
       const { data: givers } = await supabase
@@ -96,9 +113,19 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
       list.push({ nickname, kind: row.kind as number });
       received.set(row.photo_id as string, list);
     }
+    for (const row of comments) {
+      const nickname = nicknames.get(row.user_id as string);
+      if (!nickname) continue;
+      const list = receivedComments.get(row.photo_id as string) ?? [];
+      list.push({ id: row.id as string, nickname, body: row.body as string });
+      receivedComments.set(row.photo_id as string, list);
+    }
   } else {
     for (const row of stickers) {
       if (row.user_id === myId) mine.set(row.photo_id as string, row.kind as number);
+    }
+    for (const row of comments) {
+      if (row.user_id === myId) myComments.set(row.photo_id as string, row.body as string);
     }
   }
 
@@ -133,13 +160,30 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
                     ))}
                   </ul>
                 )}
+                {/* 받은 댓글: 누가 무엇을 썼는지만. 숫자는 쓰지 않아요. */}
+                {(receivedComments.get(photo.id) ?? []).length > 0 && (
+                  <ul aria-label="받은 댓글" className="flex flex-col gap-2">
+                    {(receivedComments.get(photo.id) ?? []).map((item) => (
+                      <li key={item.id} className="rounded border p-3 text-sm">
+                        <span className="font-semibold">{item.nickname}</span>{" "}
+                        {item.body}
+                      </li>
+                    ))}
+                  </ul>
+                )}
                 <DeletePhotoButton id={photo.id} />
               </>
             ) : (
-              <StickerBar
-                photoId={photo.id}
-                current={mine.get(photo.id) ?? null}
-              />
+              <>
+                <StickerBar
+                  photoId={photo.id}
+                  current={mine.get(photo.id) ?? null}
+                />
+                <CommentBox
+                  photoId={photo.id}
+                  mine={myComments.get(photo.id) ?? null}
+                />
+              </>
             )}
           </li>
         ))}
