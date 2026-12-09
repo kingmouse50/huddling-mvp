@@ -31,3 +31,24 @@ export async function getCurrentWeek(): Promise<CurrentWeekResult> {
   if (error) return { ok: false };
   return { ok: true, week: data };
 }
+
+// "공개 중인 주" = 공개 시각 ≤ 지금 < 공개 시각 + 7일인 줄 (decisions 6)
+export async function getRevealedWeek(): Promise<CurrentWeekResult> {
+  await connection();
+  const now = Date.now();
+  const nowIso = new Date(now).toISOString();
+  const weekAgoIso = new Date(now - 7 * 24 * 60 * 60 * 1000).toISOString();
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("weeks")
+    .select("id, title, starts_at, reveal_at")
+    .lte("reveal_at", nowIso)
+    .gt("reveal_at", weekAgoIso)
+    .order("reveal_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+
+  if (error) return { ok: false };
+  return { ok: true, week: data };
+}

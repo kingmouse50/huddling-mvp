@@ -57,6 +57,9 @@ async function Me() {
           닉네임을 찾지 못했어요. profiles 표가 만들어졌는지 확인해 주세요.
         </p>
       )}
+      <Link href="/reveal" className="rounded border px-3 py-2 text-center">
+        공개된 사진 보기
+      </Link>
       <Link href="/friends" className="rounded border px-3 py-2 text-center">
         친구
       </Link>
