@@ -99,17 +99,22 @@ async function Revealed() {
       ) : (
         <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
           {people.map((person) => (
-            <li key={person.userId} className="flex flex-col gap-1">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`/photo/${person.photoId}`}
-                alt={`${person.nickname} 님의 첫 사진`}
-                loading="lazy"
-                className="aspect-square w-full rounded object-cover"
-              />
-              <span className="truncate text-center text-sm">
-                {person.nickname}
-              </span>
+            <li key={person.userId}>
+              <Link
+                href={`/reveal/${person.userId}`}
+                className="flex flex-col gap-1"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={`/photo/${person.photoId}`}
+                  alt={`${person.nickname} 님의 카드 열기`}
+                  loading="lazy"
+                  className="aspect-square w-full rounded object-cover"
+                />
+                <span className="truncate text-center text-sm">
+                  {person.nickname}
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
