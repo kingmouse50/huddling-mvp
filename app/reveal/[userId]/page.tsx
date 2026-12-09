@@ -4,7 +4,9 @@ import { Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getRevealedWeek } from "@/lib/weeks";
+import { stickerOf } from "@/lib/stickers";
 import { DeletePhotoButton } from "./delete-photo-button";
+import { StickerBar } from "./sticker-bar";
 
 export const metadata: Metadata = { title: "카드 · 한 주에 한 주제" };
 
@@ -60,6 +62,45 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
   }
 
   const isMine = userId === myId;
+  const photoIds = photos.map((photo) => photo.id as string);
+
+  // 스티커: DB 규칙이 "내가 붙인 것"과 "내 사진에 친구가 붙인 것"만 돌려줘요.
+  const { data: stickerRows } = await supabase
+    .from("stickers")
+    .select("photo_id, user_id, kind, created_at")
+    .in("photo_id", photoIds)
+    .order("created_at", { ascending: true });
+  const stickers = stickerRows ?? [];
+
+  // 친구 카드: 사진마다 내가 붙인 스티커
+  const mine = new Map<string, number>();
+  // 내 카드: 사진마다 "닉네임 + 스티커" 목록
+  const received = new Map<string, { nickname: string; kind: number }[]>();
+
+  if (isMine) {
+    const giverIds = [...new Set(stickers.map((row) => row.user_id as string))];
+    const nicknames = new Map<string, string>();
+    if (giverIds.length > 0) {
+      const { data: givers } = await supabase
+        .from("profiles")
+        .select("id, nickname")
+        .in("id", giverIds);
+      for (const giver of givers ?? []) {
+        nicknames.set(giver.id as string, giver.nickname as string);
+      }
+    }
+    for (const row of stickers) {
+      const nickname = nicknames.get(row.user_id as string);
+      if (!nickname) continue;
+      const list = received.get(row.photo_id as string) ?? [];
+      list.push({ nickname, kind: row.kind as number });
+      received.set(row.photo_id as string, list);
+    }
+  } else {
+    for (const row of stickers) {
+      if (row.user_id === myId) mine.set(row.photo_id as string, row.kind as number);
+    }
+  }
 
   return (
     <section className="flex flex-col gap-4">
@@ -77,7 +118,29 @@ async function Card({ params }: Pick<PageProps<"/reveal/[userId]">, "params">) {
               className="w-full rounded"
             />
             <p>{photo.caption}</p>
-            {isMine && <DeletePhotoButton id={photo.id} />}
+            {isMine ? (
+              <>
+                {/* 받은 스티커: 누가 어떤 것을 붙였는지만. 숫자는 쓰지 않아요(지킬 것 3). */}
+                {(received.get(photo.id) ?? []).length > 0 && (
+                  <ul aria-label="받은 스티커" className="flex flex-wrap gap-2">
+                    {(received.get(photo.id) ?? []).map((item, index) => (
+                      <li
+                        key={index}
+                        className="rounded-full border px-3 py-1 text-sm"
+                      >
+                        {item.nickname} {stickerOf(item.kind)?.emoji}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <DeletePhotoButton id={photo.id} />
+              </>
+            ) : (
+              <StickerBar
+                photoId={photo.id}
+                current={mine.get(photo.id) ?? null}
+              />
+            )}
           </li>
         ))}
       </ul>
