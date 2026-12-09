@@ -88,3 +88,112 @@ export async function uploadPhoto(formData: FormData): Promise<UploadState> {
   refresh();
   return { ok: true };
 }
+
+export type PhotoActionState = { ok: boolean; message?: string };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const REVEALED = "공개된 뒤에는 고칠 수 없어요. 지우기만 할 수 있어요.";
+const FAILED = "하지 못했어요. 잠시 뒤에 다시 해 주세요.";
+
+// 글 고치기: 공개 전에만. DB 규칙이 한 번 더 막아요.
+export async function updateCaption(
+  id: string,
+  captionValue: string,
+): Promise<PhotoActionState> {
+  const caption = captionValue.trim();
+  if (!UUID.test(id)) return { ok: false, message: FAILED };
+  if (!caption) return { ok: false, message: "한 줄 글을 써 주세요." };
+  if (caption.length > CAPTION_MAX) {
+    return { ok: false, message: `한 줄 글은 ${CAPTION_MAX}자까지예요.` };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("photos")
+    .update({ caption })
+    .eq("id", id)
+    .select("id");
+
+  if (error) return { ok: false, message: FAILED };
+  // 규칙에 막히면 바뀐 줄이 0개예요(공개된 뒤이거나 내 사진이 아님).
+  if (!data || data.length === 0) return { ok: false, message: REVEALED };
+
+  refresh();
+  return { ok: true };
+}
+
+// 사진 바꾸기: 새 파일을 올리고, DB 함수가 옛 줄을 새 줄로 한 번에 바꿔요.
+export async function replacePhoto(
+  id: string,
+  formData: FormData,
+): Promise<PhotoActionState> {
+  const file = formData.get("photo");
+  if (!UUID.test(id)) return { ok: false, message: FAILED };
+  if (!(file instanceof File) || file.size === 0) {
+    return { ok: false, message: "사진을 골라 주세요." };
+  }
+  if (file.type !== "image/jpeg" || file.size > FILE_MAX_BYTES) {
+    return { ok: false, message: "사진을 올리지 못했어요. 다른 사진으로 해 주세요." };
+  }
+
+  const supabase = await createClient();
+  const { data: claimsData } = await supabase.auth.getClaims();
+  const userId = claimsData?.claims?.sub;
+  if (!userId) {
+    return { ok: false, message: "로그인이 풀렸어요. 다시 로그인해 주세요." };
+  }
+
+  const { data: old } = await supabase
+    .from("photos")
+    .select("week_id, storage_path")
+    .eq("id", id)
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (!old) return { ok: false, message: FAILED };
+
+  const newId = crypto.randomUUID();
+  const newPath = `${userId}/${old.week_id}/${newId}.jpg`;
+
+  const { error: uploadError } = await supabase.storage
+    .from("photos")
+    .upload(newPath, file, { contentType: "image/jpeg", upsert: false });
+  if (uploadError) return { ok: false, message: FAILED };
+
+  const { data: result, error } = await supabase.rpc("replace_photo", {
+    p_old: id,
+    p_new: newId,
+  });
+  if (error || result !== "ok") {
+    await supabase.storage.from("photos").remove([newPath]);
+    return { ok: false, message: result === "revealed" ? REVEALED : FAILED };
+  }
+
+  // 옛 파일을 치워요. 실패해도 화면에는 영향이 없어요.
+  await supabase.storage.from("photos").remove([old.storage_path as string]);
+
+  refresh();
+  return { ok: true };
+}
+
+// 지우기: 내 사진만, 언제든.
+export async function deletePhoto(id: string): Promise<PhotoActionState> {
+  if (!UUID.test(id)) return { ok: false, message: FAILED };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("photos")
+    .delete()
+    .eq("id", id)
+    .select("storage_path");
+
+  if (error || !data || data.length === 0) {
+    return { ok: false, message: "지우지 못했어요. 잠시 뒤에 다시 해 주세요." };
+  }
+
+  await supabase.storage
+    .from("photos")
+    .remove(data.map((row) => row.storage_path as string));
+
+  refresh();
+  return { ok: true };
+}

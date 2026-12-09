@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentWeek } from "@/lib/weeks";
+import { MyPhoto } from "./my-photo";
 import { UploadForm } from "./upload-form";
 
 const PHOTO_LIMIT = 3;
@@ -76,21 +77,17 @@ export async function MyWeek() {
         <h2 className="font-semibold">
           이번 주 내 사진 {count}/{PHOTO_LIMIT}
         </h2>
+        {count > 0 && (
+          <p className="text-sm opacity-70">
+            사진과 글은 일요일 밤 10시 공개 전까지 고칠 수 있어요.
+          </p>
+        )}
         {count === 0 ? (
           <p className="text-sm opacity-70">아직 올린 사진이 없어요.</p>
         ) : (
           <ul className="flex flex-col gap-3">
             {photos.map((photo) => (
-              <li key={photo.id} className="flex flex-col gap-2 rounded border p-3">
-                {/* 사진 주소는 볼 수 있는 사람에게만 열려요(app/photo/[id]). */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={`/photo/${photo.id}`}
-                  alt={photo.caption}
-                  className="w-full rounded"
-                />
-                <p>{photo.caption}</p>
-              </li>
+              <MyPhoto key={photo.id} id={photo.id} caption={photo.caption} />
             ))}
           </ul>
         )}
