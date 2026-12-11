@@ -9,7 +9,7 @@
 | 파일 | 내용 |
 | --- | --- |
 | [docs/01_market.md](docs/01_market.md) | 시장조사, 비슷한 서비스 |
-| [docs/02_interview.md](docs/02_interview.md) | 설문 36명과 인터뷰 3명 정리 |
+| [docs/02_interview.md](docs/02_interview.md) | 설문 37명과 인터뷰 3명 정리 |
 | [docs/03_domain-story.md](docs/03_domain-story.md) | 도메인 스토리 (지금 방식과 바뀐 방식) |
 | [docs/04_prd.md](docs/04_prd.md) | PRD 1페이지 |
 | [docs/decisions.md](docs/decisions.md) | 만들기 전에 정한 것 21개와 그 뒤에 바꾼 것 |
