@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { saveReminder } from "@/app/actions/notifications";
+import { showToast } from "@/app/toast";
 
 const DAYS = ["일", "월", "화", "수", "목", "금", "토"];
 
@@ -15,12 +16,10 @@ export function ReminderForm({
   const [weekday, setWeekday] = useState(initial?.weekday ?? 6);
   const [time, setTime] = useState(initial?.time ?? "20:00");
   const [message, setMessage] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
   const [pending, startTransition] = useTransition();
 
   function save() {
     setMessage(null);
-    setSaved(false);
     startTransition(async () => {
       try {
         const result = await saveReminder(weekday, time, enabled);
@@ -28,7 +27,7 @@ export function ReminderForm({
           setMessage(result.message ?? "저장하지 못했어요.");
           return;
         }
-        setSaved(true);
+        showToast("저장했어요.");
       } catch {
         setMessage("저장하지 못했어요. 잠시 뒤에 다시 해 주세요.");
       }
@@ -60,7 +59,7 @@ export function ReminderForm({
             value={weekday}
             disabled={!enabled}
             onChange={(event) => setWeekday(Number(event.target.value))}
-            className="rounded border px-3 py-2 text-base"
+            className="field"
           >
             {DAYS.map((day, index) => (
               <option key={day} value={index}>
@@ -77,7 +76,7 @@ export function ReminderForm({
             disabled={!enabled}
             required
             onChange={(event) => setTime(event.target.value)}
-            className="rounded border px-3 py-2 text-base"
+            className="field"
           />
         </label>
       </div>
@@ -85,13 +84,12 @@ export function ReminderForm({
       <button
         type="submit"
         disabled={pending}
-        className="self-start rounded border px-3 py-2 disabled:opacity-50"
+        className="btn btn-secondary self-start"
       >
         {pending ? "저장하는 중…" : "저장"}
       </button>
-      {saved && <p className="text-sm">저장했어요.</p>}
       {message && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}

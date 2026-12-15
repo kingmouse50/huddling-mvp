@@ -17,8 +17,8 @@ export default function FriendsPage({
 }: PageProps<"/friends">) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">친구</h1>
-      <Suspense fallback={<p className="text-sm opacity-60">불러오는 중…</p>}>
+      <h1 className="text-2xl font-bold">친구</h1>
+      <Suspense fallback={<p className="text-sm text-sub">불러오는 중…</p>}>
         <Friends searchParams={searchParams} />
       </Suspense>
       <Link href="/home" className="text-sm underline">
@@ -68,7 +68,7 @@ async function Friends({
 
   if (invitesError || rowsError) {
     return (
-      <p role="alert" className="text-sm text-red-600">
+      <p role="alert" className="text-sm text-danger">
         친구 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
       </p>
     );
@@ -84,7 +84,7 @@ async function Friends({
       .in("id", friendIds);
     if (error) {
       return (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           친구 목록을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
         </p>
       );
@@ -112,9 +112,9 @@ async function Friends({
 
   return (
     <>
-      <section aria-label="초대 링크" className="flex flex-col gap-3">
+      <section aria-label="초대 링크" className="card flex flex-col gap-4">
         <h2 className="font-semibold">초대 링크</h2>
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-sub">
           링크 하나로 친구 한 명만 맺을 수 있어요. 친구마다 새로 만들어 보내
           주세요.
         </p>
@@ -122,12 +122,12 @@ async function Friends({
           <CreateInviteButton />
         </form>
         {failed && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-danger">
             링크를 만들지 못했어요. 잠시 뒤에 다시 눌러 주세요.
           </p>
         )}
         {full && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-danger">
             아직 안 쓴 링크가 20개예요. 먼저 만든 링크를 보내 주세요.
           </p>
         )}
@@ -137,15 +137,15 @@ async function Friends({
             {links.map((link) => (
               <li
                 key={link.code}
-                className="flex flex-col gap-2 rounded border p-3"
+                className="inset flex flex-col gap-3"
               >
                 <input
                   readOnly
                   value={link.url}
                   aria-label="초대 링크 주소"
-                  className="rounded border px-3 py-2 text-sm"
+                  className="field text-sm"
                 />
-                <p className="text-sm opacity-70">
+                <p className="text-sm text-sub">
                   아직 안 쓴 링크예요. {link.until}까지 쓸 수 있어요.
                 </p>
                 <CopyLinkButton link={link.url} />
@@ -155,18 +155,18 @@ async function Friends({
         )}
       </section>
 
-      <section aria-label="친구 목록" className="flex flex-col gap-2">
+      <section aria-label="친구 목록" className="flex flex-col gap-4">
         <h2 className="font-semibold">친구 {friends.length}명</h2>
         {friends.length === 0 ? (
-          <p className="text-sm opacity-70">
+          <p className="text-sm text-sub">
             아직 친구가 없어요. 링크를 만들어 보내 보세요.
           </p>
         ) : (
-          <ul className="flex flex-col divide-y rounded border">
+          <ul className="card flex flex-col py-2">
             {friends.map((friend) => (
               <li
                 key={friend.id}
-                className="flex items-center justify-between gap-3 px-3 py-2"
+                className="flex min-h-12 items-center justify-between gap-3"
               >
                 <span className="truncate">{friend.nickname}</span>
                 <UnfriendButton id={friend.id} nickname={friend.nickname} />

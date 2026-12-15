@@ -49,9 +49,7 @@ export function StickerBar({
               aria-pressed={on}
               disabled={pending}
               onClick={() => choose(sticker.kind)}
-              className={`h-11 w-11 rounded-full border text-xl disabled:opacity-60 ${
-                on ? "border-2 border-foreground bg-foreground/10" : "opacity-60"
-              }`}
+              className="chip flex-1"
             >
               {sticker.emoji}
             </button>
@@ -59,7 +57,7 @@ export function StickerBar({
         })}
       </div>
       {message && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}

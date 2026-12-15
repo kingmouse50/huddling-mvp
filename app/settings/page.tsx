@@ -31,35 +31,35 @@ async function Reminder() {
 // 로그인하지 않은 사람은 proxy.ts가 /login으로 보내요.
 export default function SettingsPage() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-8 p-6">
-      <h1 className="text-2xl font-semibold">설정</h1>
+    <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 p-6">
+      <h1 className="text-2xl font-bold">설정</h1>
 
-      <section aria-label="알림" className="flex flex-col gap-3">
+      <section aria-label="알림" className="card flex flex-col gap-4">
         <h2 className="font-semibold">알림</h2>
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-sub">
           알림은 한 주에 많아야 두 번 와요. 일요일 밤 10시 공개 알림, 그리고
           아래에서 정한 리마인드예요.
         </p>
         <PushToggle />
       </section>
 
-      <section aria-label="리마인드" className="flex flex-col gap-3">
+      <section aria-label="리마인드" className="card flex flex-col gap-4">
         <h2 className="font-semibold">리마인드</h2>
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-sub">
           정한 요일과 시각까지 이번 주 사진을 안 올렸을 때만 한 번 와요. 몇 분
           늦게 올 수 있어요.
         </p>
-        <Suspense fallback={<p className="text-sm opacity-60">불러오는 중…</p>}>
+        <Suspense fallback={<p className="text-sm text-sub">불러오는 중…</p>}>
           <Reminder />
         </Suspense>
       </section>
 
-      <section aria-label="탈퇴" className="flex flex-col gap-3">
+      <section aria-label="탈퇴" className="card flex flex-col gap-4">
         <h2 className="font-semibold">탈퇴</h2>
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-sub">
           탈퇴하면 아래가 바로 지워지고, 되돌릴 수 없어요.
         </p>
-        <ul className="list-disc pl-5 text-sm opacity-70">
+        <ul className="list-disc pl-5 text-sm text-sub">
           <li>계정(이메일, 닉네임)</li>
           <li>내가 올린 사진과 글, 거기에 붙은 스티커와 댓글</li>
           <li>내가 친구 사진에 남긴 스티커와 댓글</li>

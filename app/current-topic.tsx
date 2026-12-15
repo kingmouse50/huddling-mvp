@@ -12,17 +12,17 @@ export async function CurrentTopic({
   return (
     <section
       aria-label={label}
-      className="flex flex-col gap-1 rounded border p-4"
+      className="card flex flex-col gap-1"
     >
-      <p className="text-sm opacity-60">{label}</p>
+      <p className="text-sm text-sub">{label}</p>
       {!result.ok ? (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           주제를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
         </p>
       ) : result.week ? (
-        <p className="text-xl font-semibold">{result.week.title}</p>
+        <p className="text-2xl font-bold">{result.week.title}</p>
       ) : (
-        <p className="text-xl font-semibold opacity-60">{label} 준비 중</p>
+        <p className="text-2xl font-bold text-sub">{label} 준비 중</p>
       )}
     </section>
   );
@@ -34,9 +34,9 @@ export function CurrentTopicFallback({
   label?: string;
 }) {
   return (
-    <section className="flex flex-col gap-1 rounded border p-4">
-      <p className="text-sm opacity-60">{label}</p>
-      <p className="text-xl font-semibold opacity-30">불러오는 중…</p>
+    <section className="card flex flex-col gap-1">
+      <p className="text-sm text-sub">{label}</p>
+      <p className="text-2xl font-bold text-sub">불러오는 중…</p>
     </section>
   );
 }

@@ -8,7 +8,7 @@ export function AcceptButton() {
     <button
       type="submit"
       disabled={pending}
-      className="rounded bg-foreground px-3 py-2 text-background disabled:opacity-50"
+      className="btn btn-primary"
     >
       {pending ? "친구 맺는 중…" : "친구 맺기"}
     </button>

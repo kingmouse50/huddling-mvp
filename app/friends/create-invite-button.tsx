@@ -8,7 +8,7 @@ export function CreateInviteButton() {
     <button
       type="submit"
       disabled={pending}
-      className="rounded bg-foreground px-3 py-2 text-background disabled:opacity-50"
+      className="btn btn-primary"
     >
       {pending ? "만드는 중…" : "초대 링크 만들기"}
     </button>

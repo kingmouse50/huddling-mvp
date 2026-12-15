@@ -13,13 +13,13 @@ const NEXT_LABEL = "다음 주 주제";
 export default function RevealPage() {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 p-6 sm:max-w-2xl">
-      <h1 className="text-2xl font-semibold">공개</h1>
+      <h1 className="sr-only">공개</h1>
+      <Suspense fallback={<p className="text-sm text-sub">불러오는 중…</p>}>
+        <Revealed />
+      </Suspense>
       {/* 다음 주 주제 = 지금 올릴 수 있는 주의 주제 */}
       <Suspense fallback={<CurrentTopicFallback label={NEXT_LABEL} />}>
         <CurrentTopic label={NEXT_LABEL} />
-      </Suspense>
-      <Suspense fallback={<p className="text-sm opacity-60">불러오는 중…</p>}>
-        <Revealed />
       </Suspense>
       <Link href="/home" className="text-sm underline">
         ← 홈으로
@@ -37,7 +37,7 @@ async function Revealed() {
   // 아직 공개된 주 없음
   if (!revealed.week) {
     return (
-      <p className="text-sm opacity-70">
+      <p className="text-sm text-sub">
         아직 공개된 사진이 없어요. 일요일 밤 10시에 한꺼번에 열려요.
       </p>
     );
@@ -90,26 +90,27 @@ async function Revealed() {
   }
 
   return (
-    <section aria-label="공개된 사진" className="flex flex-col gap-3">
-      <h2 className="font-semibold">
-        공개된 주제: <span>{revealed.week.title}</span>
-      </h2>
+    <section aria-label="공개된 사진" className="flex flex-col gap-4">
+      <div>
+        <p className="text-sm text-sub">공개된 주제</p>
+        <h2 className="text-2xl font-bold">{revealed.week.title}</h2>
+      </div>
       {people.length === 0 ? (
-        <p className="text-sm opacity-70">이번에는 올린 사람이 없어요.</p>
+        <p className="text-sm text-sub">이번에는 올린 사람이 없어요.</p>
       ) : (
-        <ul className="grid grid-cols-3 gap-3 sm:grid-cols-5">
+        <ul className="grid grid-cols-3 gap-4 sm:grid-cols-5">
           {people.map((person) => (
             <li key={person.userId}>
               <Link
                 href={`/reveal/${person.userId}`}
-                className="flex flex-col gap-1"
+                className="flex flex-col gap-2"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={`/photo/${person.photoId}`}
                   alt={`${person.nickname} 님의 카드 열기`}
                   loading="lazy"
-                  className="aspect-square w-full rounded object-cover"
+                  className="aspect-square w-full rounded-photo object-cover"
                 />
                 <span className="truncate text-center text-sm">
                   {person.nickname}
@@ -125,7 +126,7 @@ async function Revealed() {
 
 function Failed() {
   return (
-    <p role="alert" className="text-sm text-red-600">
+    <p role="alert" className="text-sm text-danger">
       공개된 사진을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
     </p>
   );

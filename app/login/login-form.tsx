@@ -8,7 +8,7 @@ export function LoginForm({ next }: { next?: string | null }) {
   const [state, action, pending] = useActionState(login, undefined);
 
   return (
-    <form action={action} className="flex flex-col gap-3">
+    <form action={action} className="card flex flex-col gap-4">
       {next && <input type="hidden" name="next" value={next} />}
       <label className="flex flex-col gap-1">
         <span className="text-sm">이메일</span>
@@ -18,7 +18,7 @@ export function LoginForm({ next }: { next?: string | null }) {
           required
           autoComplete="email"
           defaultValue={state?.fields?.email}
-          className="rounded border px-3 py-2"
+          className="field"
         />
       </label>
       <label className="flex flex-col gap-1">
@@ -28,12 +28,12 @@ export function LoginForm({ next }: { next?: string | null }) {
           type="password"
           required
           autoComplete="current-password"
-          className="rounded border px-3 py-2"
+          className="field"
         />
       </label>
 
       {state?.message && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {state.message}
         </p>
       )}
@@ -41,7 +41,7 @@ export function LoginForm({ next }: { next?: string | null }) {
       <button
         type="submit"
         disabled={pending}
-        className="rounded bg-foreground px-3 py-2 text-background disabled:opacity-50"
+        className="btn btn-primary"
       >
         {pending ? "로그인하는 중…" : "로그인"}
       </button>

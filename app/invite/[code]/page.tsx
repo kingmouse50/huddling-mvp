@@ -18,8 +18,8 @@ type Invite = {
 export default function InvitePage(props: PageProps<"/invite/[code]">) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col gap-6 p-6">
-      <h1 className="text-2xl font-semibold">친구 초대</h1>
-      <Suspense fallback={<p className="text-sm opacity-60">불러오는 중…</p>}>
+      <h1 className="text-2xl font-bold">친구 초대</h1>
+      <Suspense fallback={<p className="text-sm text-sub">불러오는 중…</p>}>
         <Invite {...props} />
       </Suspense>
     </main>
@@ -28,7 +28,7 @@ export default function InvitePage(props: PageProps<"/invite/[code]">) {
 
 function FriendsLink() {
   return (
-    <Link href="/friends" className="rounded border px-3 py-2 text-center">
+    <Link href="/friends" className="btn btn-secondary">
       친구 목록 보기
     </Link>
   );
@@ -62,7 +62,7 @@ async function Invite({ params, searchParams }: PageProps<"/invite/[code]">) {
 
   if (error) {
     return (
-      <p role="alert" className="text-sm text-red-600">
+      <p role="alert" className="text-sm text-danger">
         초대 정보를 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
       </p>
     );
@@ -74,7 +74,7 @@ async function Invite({ params, searchParams }: PageProps<"/invite/[code]">) {
       return <Notice text="내 링크예요. 친구에게 보내 주세요." />;
     case "already":
       return (
-        <section className="flex flex-col gap-4">
+        <section className="card flex flex-col gap-4">
           <p>
             <span className="font-semibold">{invite.nickname}</span>{" "}
             {joined ? "님과 친구가 됐어요." : "님과는 이미 친구예요."}
@@ -92,16 +92,16 @@ async function Invite({ params, searchParams }: PageProps<"/invite/[code]">) {
       );
     case "open":
       return (
-        <section className="flex flex-col gap-4">
+        <section className="card flex flex-col gap-4">
           <p>
             <span className="font-semibold">{invite.nickname}</span> 님이
             친구로 초대했어요.
           </p>
-          <p className="text-sm opacity-70">
+          <p className="text-sm text-sub">
             친구가 되면 일요일 밤 10시에 서로 올린 사진을 볼 수 있어요.
           </p>
           {failed && (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-danger">
               친구를 맺지 못했어요. 잠시 뒤에 다시 눌러 주세요.
             </p>
           )}
@@ -119,7 +119,7 @@ async function Invite({ params, searchParams }: PageProps<"/invite/[code]">) {
 
 function Notice({ text }: { text: string }) {
   return (
-    <section className="flex flex-col gap-4">
+    <section className="card flex flex-col gap-4">
       <p>{text}</p>
       <FriendsLink />
     </section>

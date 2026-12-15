@@ -12,7 +12,7 @@ export async function MyWeek() {
 
   if (!current.ok) {
     return (
-      <p role="alert" className="text-sm text-red-600">
+      <p role="alert" className="text-sm text-danger">
         내 사진을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
       </p>
     );
@@ -21,9 +21,9 @@ export async function MyWeek() {
   // 이번 주 주제 없음 → 올리기 막힘
   if (!current.week) {
     return (
-      <section aria-label="올려 두기" className="flex flex-col gap-2">
+      <section aria-label="올려 두기" className="card flex flex-col gap-4">
         <h2 className="font-semibold">올려 두기</h2>
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-sub">
           이번 주 주제가 준비되면 올릴 수 있어요.
         </p>
       </section>
@@ -46,7 +46,7 @@ export async function MyWeek() {
 
   if (error) {
     return (
-      <p role="alert" className="text-sm text-red-600">
+      <p role="alert" className="text-sm text-danger">
         내 사진을 불러오지 못했어요. 잠시 뒤 새로고침해 주세요.
       </p>
     );
@@ -56,15 +56,15 @@ export async function MyWeek() {
 
   return (
     <>
-      <section aria-label="올려 두기" className="flex flex-col gap-2">
+      <section aria-label="올려 두기" className="card flex flex-col gap-4">
         <h2 className="font-semibold">올려 두기</h2>
         {count >= PHOTO_LIMIT ? (
-          <p className="text-sm opacity-70">
+          <p className="text-sm text-sub">
             이번 주 {PHOTO_LIMIT}장을 다 올렸어요.
           </p>
         ) : (
           <>
-            <p className="text-sm opacity-70">
+            <p className="text-sm text-sub">
               이번 주에 {PHOTO_LIMIT}장까지 올릴 수 있어요. 친구에게는 일요일
               밤 10시에 보여요.
             </p>
@@ -73,19 +73,19 @@ export async function MyWeek() {
         )}
       </section>
 
-      <section aria-label="이번 주 내 사진" className="flex flex-col gap-2">
+      <section aria-label="이번 주 내 사진" className="flex flex-col gap-4">
         <h2 className="font-semibold">
           이번 주 내 사진 {count}/{PHOTO_LIMIT}
         </h2>
         {count > 0 && (
-          <p className="text-sm opacity-70">
+          <p className="text-sm text-sub">
             사진과 글은 일요일 밤 10시 공개 전까지 고칠 수 있어요.
           </p>
         )}
         {count === 0 ? (
-          <p className="text-sm opacity-70">아직 올린 사진이 없어요.</p>
+          <p className="text-sm text-sub">아직 올린 사진이 없어요.</p>
         ) : (
-          <ul className="flex flex-col gap-3">
+          <ul className="flex flex-col gap-4">
             {photos.map((photo) => (
               <MyPhoto key={photo.id} id={photo.id} caption={photo.caption} />
             ))}

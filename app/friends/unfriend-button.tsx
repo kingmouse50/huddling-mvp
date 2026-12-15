@@ -29,12 +29,12 @@ export function UnfriendButton({ id, nickname }: { id: string; nickname: string 
         type="button"
         disabled={pending}
         onClick={unfriend}
-        className="rounded border px-3 py-1 text-sm disabled:opacity-50"
+        className="btn btn-secondary btn-sm"
       >
         {pending ? "끊는 중…" : "끊기"}
       </button>
       {message && (
-        <span role="alert" className="text-sm text-red-600">
+        <span role="alert" className="text-sm text-danger">
           {message}
         </span>
       )}

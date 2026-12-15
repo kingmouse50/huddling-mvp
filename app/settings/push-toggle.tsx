@@ -118,12 +118,12 @@ export function PushToggle() {
 
   return (
     <div className="flex flex-col gap-2">
-      {status === "checking" && <p className="text-sm opacity-60">확인하는 중…</p>}
+      {status === "checking" && <p className="text-sm text-sub">확인하는 중…</p>}
 
       {status === "need-install" && (
-        <div className="flex flex-col gap-1 rounded border p-3 text-sm">
+        <div className="inset flex flex-col gap-1 text-sm">
           <p className="font-semibold">아이폰은 홈 화면에 추가해야 알림을 받아요.</p>
-          <ol className="list-decimal pl-5 opacity-80">
+          <ol className="list-decimal pl-5 text-sub">
             <li>Safari 아래의 공유 버튼(네모에 화살표)을 눌러요.</li>
             <li>&ldquo;홈 화면에 추가&rdquo;를 눌러요.</li>
             <li>홈 화면에 생긴 아이콘으로 열고, 이 화면에 다시 와요.</li>
@@ -132,13 +132,13 @@ export function PushToggle() {
       )}
 
       {status === "unsupported" && (
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-sub">
           이 브라우저에서는 알림을 받을 수 없어요.
         </p>
       )}
 
       {status === "denied" && (
-        <p className="text-sm opacity-70">
+        <p className="text-sm text-sub">
           알림이 막혀 있어요. 휴대폰이나 브라우저의 설정에서 이 사이트의 알림을
           허용한 뒤 다시 와 주세요.
         </p>
@@ -146,12 +146,12 @@ export function PushToggle() {
 
       {status === "off" && (
         <>
-          <p className="text-sm opacity-70">이 기기는 알림이 꺼져 있어요.</p>
+          <p className="text-sm text-sub">이 기기는 알림이 꺼져 있어요.</p>
           <button
             type="button"
             disabled={busy}
             onClick={turnOn}
-            className="self-start rounded bg-foreground px-3 py-2 text-background disabled:opacity-50"
+            className="btn btn-primary self-start"
           >
             {busy ? "켜는 중…" : "이 기기에서 알림 켜기"}
           </button>
@@ -165,7 +165,7 @@ export function PushToggle() {
             type="button"
             disabled={busy}
             onClick={turnOff}
-            className="self-start text-sm underline disabled:opacity-50"
+            className="btn btn-secondary btn-sm self-start"
           >
             {busy ? "끄는 중…" : "이 기기에서 알림 끄기"}
           </button>
@@ -173,7 +173,7 @@ export function PushToggle() {
       )}
 
       {message && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}

@@ -49,9 +49,7 @@ export function CommentReactionBar({
               aria-pressed={on}
               disabled={pending}
               onClick={() => choose(sticker.kind)}
-              className={`h-9 w-9 rounded-full border disabled:opacity-60 ${
-                on ? "border-2 border-foreground bg-foreground/10" : "opacity-60"
-              }`}
+              className="chip chip-sm w-10"
             >
               {sticker.emoji}
             </button>
@@ -59,7 +57,7 @@ export function CommentReactionBar({
         })}
       </div>
       {message && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}

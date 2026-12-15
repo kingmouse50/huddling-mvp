@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { addComment, deleteComment } from "@/app/actions/comments";
+import { showToast } from "@/app/toast";
 
 const BODY_MAX = 40;
 
@@ -39,25 +40,25 @@ export function CommentBox({
 
   if (mine !== null) {
     return (
-      <div className="flex flex-col gap-1 rounded border p-3">
-        <p className="text-sm opacity-60">내가 남긴 댓글 (올린 사람만 봐요)</p>
+      <div className="inset flex flex-col gap-1">
+        <p className="text-sm text-sub">내가 남긴 댓글 (올린 사람만 봐요)</p>
         <p>{mine}</p>
         {reaction && (
           <p className="text-sm">
-            <span className="opacity-60">올린 사람의 반응</span>{" "}
+            <span className="text-sub">올린 사람의 반응</span>{" "}
             <span className="text-lg">{reaction}</span>
           </p>
         )}
         <button
           type="button"
           disabled={pending}
-          onClick={() => run(() => deleteComment(photoId))}
-          className="self-start text-sm underline disabled:opacity-50"
+          onClick={() => run(() => deleteComment(photoId), () => showToast("댓글을 지웠어요."))}
+          className="btn btn-secondary btn-sm self-start"
         >
           {pending ? "지우는 중…" : "댓글 지우기"}
         </button>
         {message && (
-          <p role="alert" className="text-sm text-red-600">
+          <p role="alert" className="text-sm text-danger">
             {message}
           </p>
         )}
@@ -70,14 +71,17 @@ export function CommentBox({
       onSubmit={(event) => {
         event.preventDefault();
         if (!draft.trim()) return;
-        run(() => addComment(photoId, draft), () => setDraft(""));
+        run(() => addComment(photoId, draft), () => {
+          setDraft("");
+          showToast("댓글을 남겼어요.");
+        });
       }}
       className="flex flex-col gap-1"
     >
       <label className="flex flex-col gap-1">
         <span className="flex justify-between text-sm">
           <span>한 줄 댓글 (올린 사람만 봐요)</span>
-          <span className="opacity-60">
+          <span className="text-sub">
             {draft.length}/{BODY_MAX}
           </span>
         </span>
@@ -88,19 +92,19 @@ export function CommentBox({
             maxLength={BODY_MAX}
             disabled={pending}
             onChange={(event) => setDraft(event.target.value)}
-            className="min-w-0 flex-1 rounded border px-3 py-2"
+            className="field min-w-0 flex-1"
           />
           <button
             type="submit"
             disabled={pending || !draft.trim()}
-            className="shrink-0 rounded bg-foreground px-3 py-2 text-background disabled:opacity-50"
+            className="btn btn-secondary shrink-0"
           >
             {pending ? "남기는 중…" : "남기기"}
           </button>
         </span>
       </label>
       {message && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}

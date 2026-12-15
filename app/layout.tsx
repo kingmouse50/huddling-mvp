@@ -1,17 +1,7 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { NotificationNav } from "./notification-nav";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { ToastHost } from "./toast";
 
 export const metadata: Metadata = {
   title: "한 주에 한 주제",
@@ -20,12 +10,18 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html
-      lang="ko"
-      className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
-    >
-      <body className="min-h-full flex flex-col">{children}
+    <html lang="ko" className="h-full antialiased">
+      <head>
+        {/* 글꼴: 수트(SUIT). docs/design.md */}
+        <link
+          rel="stylesheet"
+          href="https://cdn.jsdelivr.net/gh/sun-typeface/SUIT/fonts/variable/woff2/SUIT-Variable.css"
+        />
+      </head>
+      <body className="min-h-full flex flex-col">
+        {children}
         <NotificationNav />
+        <ToastHost />
       </body>
     </html>
   );

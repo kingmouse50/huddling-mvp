@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { uploadPhoto } from "@/app/actions/photos";
 import { toSmallJpeg } from "@/lib/client/resize";
+import { showToast } from "@/app/toast";
 
 const CAPTION_MAX = 40;
 type Item = { key: string; file: File; preview: string; caption: string };
@@ -93,6 +94,7 @@ export function UploadForm({ remaining }: { remaining: number }) {
         }
         drop(item.key);
       }
+      showToast("올려 뒀어요. 일요일 밤 10시에 공개돼요.");
     });
   }
 
@@ -112,7 +114,7 @@ export function UploadForm({ remaining }: { remaining: number }) {
             multiple
             disabled={pending}
             onChange={choose}
-            className="rounded border px-3 py-2 text-sm"
+            className="field text-sm"
           />
         </label>
       )}
@@ -120,17 +122,17 @@ export function UploadForm({ remaining }: { remaining: number }) {
       {items.length > 0 && (
         <ul className="flex flex-col gap-3">
           {items.map((item, index) => (
-            <li key={item.key} className="flex flex-col gap-2 rounded border p-3">
+            <li key={item.key} className="inset flex flex-col gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={item.preview}
                 alt={`고른 사진 ${index + 1}`}
-                className="max-h-48 w-full rounded object-contain"
+                className="max-h-48 w-full rounded-photo object-contain"
               />
               <label className="flex flex-col gap-1">
                 <span className="flex justify-between text-sm">
                   <span>한 줄 글 (꼭 써요)</span>
-                  <span className="opacity-60">
+                  <span className="text-sub">
                     {item.caption.length}/{CAPTION_MAX}
                   </span>
                 </span>
@@ -140,14 +142,14 @@ export function UploadForm({ remaining }: { remaining: number }) {
                   maxLength={CAPTION_MAX}
                   disabled={pending}
                   onChange={(event) => setCaption(item.key, event.target.value)}
-                  className="rounded border px-3 py-2"
+                  className="field"
                 />
               </label>
               <button
                 type="button"
                 disabled={pending}
                 onClick={() => drop(item.key)}
-                className="self-start text-sm underline disabled:opacity-50"
+                className="btn btn-secondary btn-sm self-start"
               >
                 이 사진 빼기
               </button>
@@ -157,7 +159,7 @@ export function UploadForm({ remaining }: { remaining: number }) {
       )}
 
       {message && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}
@@ -165,7 +167,7 @@ export function UploadForm({ remaining }: { remaining: number }) {
       <button
         type="submit"
         disabled={!canSubmit}
-        className="rounded bg-foreground px-3 py-2 text-background disabled:opacity-50"
+        className="btn btn-primary"
       >
         {pending
           ? "올리는 중…"

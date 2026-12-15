@@ -31,12 +31,12 @@ export function DeletePhotoButton({ id }: { id: string }) {
         type="button"
         disabled={pending}
         onClick={remove}
-        className="self-start rounded border px-3 py-2 text-sm text-red-600 disabled:opacity-50"
+        className="btn btn-secondary btn-sm self-start text-danger"
       >
         {pending ? "지우는 중…" : "지우기"}
       </button>
       {message && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}

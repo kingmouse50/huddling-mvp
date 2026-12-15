@@ -3,6 +3,7 @@
 import { useRef, useState, useTransition } from "react";
 import { deletePhoto, replacePhoto, updateCaption } from "@/app/actions/photos";
 import { toSmallJpeg } from "@/lib/client/resize";
+import { showToast } from "@/app/toast";
 
 const CAPTION_MAX = 40;
 
@@ -33,7 +34,10 @@ export function MyPhoto({ id, caption }: { id: string; caption: string }) {
   function saveCaption(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft.trim()) return;
-    run(() => updateCaption(id, draft), () => setEditing(false));
+    run(() => updateCaption(id, draft), () => {
+      setEditing(false);
+      showToast("글을 고쳤어요.");
+    });
   }
 
   function chooseNewPhoto(event: React.ChangeEvent<HTMLInputElement>) {
@@ -50,26 +54,26 @@ export function MyPhoto({ id, caption }: { id: string; caption: string }) {
       const formData = new FormData();
       formData.set("photo", new File([jpeg], "photo.jpg", { type: "image/jpeg" }));
       return replacePhoto(id, formData);
-    });
+    }, () => showToast("사진을 바꿨어요."));
   }
 
   function remove() {
     if (!window.confirm("이 사진을 지울까요? 지우면 되돌릴 수 없어요.")) return;
-    run(() => deletePhoto(id));
+    run(() => deletePhoto(id), () => showToast("지웠어요."));
   }
 
   return (
-    <li className="flex flex-col gap-2 rounded border p-3">
+    <li className="card flex flex-col gap-4">
       {/* 사진 주소는 볼 수 있는 사람에게만 열려요(app/photo/[id]). */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={`/photo/${id}`} alt={caption} className="w-full rounded" />
+      <img src={`/photo/${id}`} alt={caption} className="w-full rounded-photo" />
 
       {editing ? (
         <form onSubmit={saveCaption} className="flex flex-col gap-2">
           <label className="flex flex-col gap-1">
             <span className="flex justify-between text-sm">
               <span>한 줄 글</span>
-              <span className="opacity-60">
+              <span className="text-sub">
                 {draft.length}/{CAPTION_MAX}
               </span>
             </span>
@@ -79,14 +83,14 @@ export function MyPhoto({ id, caption }: { id: string; caption: string }) {
               maxLength={CAPTION_MAX}
               disabled={pending}
               onChange={(event) => setDraft(event.target.value)}
-              className="rounded border px-3 py-2"
+              className="field"
             />
           </label>
           <div className="flex gap-2">
             <button
               type="submit"
               disabled={pending || !draft.trim()}
-              className="rounded bg-foreground px-3 py-2 text-sm text-background disabled:opacity-50"
+              className="btn btn-primary btn-sm"
             >
               {pending ? "저장하는 중…" : "저장"}
             </button>
@@ -98,7 +102,7 @@ export function MyPhoto({ id, caption }: { id: string; caption: string }) {
                 setEditing(false);
                 setMessage(null);
               }}
-              className="rounded border px-3 py-2 text-sm disabled:opacity-50"
+              className="btn btn-secondary btn-sm"
             >
               그만두기
             </button>
@@ -115,7 +119,7 @@ export function MyPhoto({ id, caption }: { id: string; caption: string }) {
                 setDraft(caption);
                 setEditing(true);
               }}
-              className="rounded border px-3 py-2 text-sm disabled:opacity-50"
+              className="btn btn-secondary btn-sm"
             >
               글 고치기
             </button>
@@ -123,7 +127,7 @@ export function MyPhoto({ id, caption }: { id: string; caption: string }) {
               type="button"
               disabled={pending}
               onClick={() => fileInput.current?.click()}
-              className="rounded border px-3 py-2 text-sm disabled:opacity-50"
+              className="btn btn-secondary btn-sm"
             >
               사진 바꾸기
             </button>
@@ -131,7 +135,7 @@ export function MyPhoto({ id, caption }: { id: string; caption: string }) {
               type="button"
               disabled={pending}
               onClick={remove}
-              className="rounded border px-3 py-2 text-sm text-red-600 disabled:opacity-50"
+              className="btn btn-secondary btn-sm text-danger"
             >
               지우기
             </button>
@@ -144,12 +148,12 @@ export function MyPhoto({ id, caption }: { id: string; caption: string }) {
               aria-label="바꿀 사진 고르기"
             />
           </div>
-          {pending && <p className="text-sm opacity-70">하는 중…</p>}
+          {pending && <p className="text-sm text-sub">하는 중…</p>}
         </>
       )}
 
       {message && (
-        <p role="alert" className="text-sm text-red-600">
+        <p role="alert" className="text-sm text-danger">
           {message}
         </p>
       )}
