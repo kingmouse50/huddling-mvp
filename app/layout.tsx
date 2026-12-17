@@ -4,8 +4,8 @@ import { NotificationNav } from "./notification-nav";
 import { ToastHost } from "./toast";
 
 export const metadata: Metadata = {
-  title: "한 주에 한 주제",
-  description: "한 주에 한 주제, 일요일 밤에 같이 보는 일상",
+  title: "소우주",
+  description: "소소한 우리의 한 주. 한 주에 한 주제, 일요일 밤에 같이 보는 일상",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

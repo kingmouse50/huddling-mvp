@@ -8,7 +8,7 @@ import { acceptInvite } from "@/app/actions/friends";
 import { isInviteCode } from "@/lib/next-path";
 import { AcceptButton } from "./accept-button";
 
-export const metadata: Metadata = { title: "친구 초대 · 한 주에 한 주제" };
+export const metadata: Metadata = { title: "친구 초대 · 소우주" };
 
 type Invite = {
   nickname: string | null;

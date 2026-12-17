@@ -51,7 +51,7 @@ export async function POST(request: Request) {
       try {
         await sendNotification(
           { endpoint: item.endpoint, keys: { p256dh: item.p256dh, auth: item.auth } },
-          JSON.stringify({ title: "한 주에 한 주제", ...message }),
+          JSON.stringify({ title: "소우주", ...message }),
           { TTL: 60 * 60 * 12 },
         );
         sent += 1;

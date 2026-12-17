@@ -6,6 +6,12 @@ import { CurrentTopic, CurrentTopicFallback } from "./current-topic";
 export default function Home() {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 p-6">
+      {/* 서비스 이름과 풀이. docs/decisions.md 21번 */}
+      <div>
+        <p className="font-bold">소우주</p>
+        <p className="text-sm text-sub">소소한 우리의 한 주</p>
+      </div>
+
       <h1 className="text-2xl font-bold">
         한 주에 한 주제,
         <br />

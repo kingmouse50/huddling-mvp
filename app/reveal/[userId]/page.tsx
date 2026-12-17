@@ -7,7 +7,7 @@ import { getRevealedWeek } from "@/lib/weeks";
 import { PersonCard, type CardPhoto } from "./person-card";
 import { ScrollToCard } from "./scroll-to-card";
 
-export const metadata: Metadata = { title: "카드 · 한 주에 한 주제" };
+export const metadata: Metadata = { title: "카드 · 소우주" };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

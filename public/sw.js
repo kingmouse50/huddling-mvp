@@ -8,7 +8,7 @@ self.addEventListener("push", (event) => {
     data = {};
   }
   event.waitUntil(
-    self.registration.showNotification(data.title || "한 주에 한 주제", {
+    self.registration.showNotification(data.title || "소우주", {
       body: data.body || "",
       icon: "/icon-192.png",
       badge: "/icon-192.png",

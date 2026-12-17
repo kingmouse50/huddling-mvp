@@ -10,7 +10,7 @@ import { CopyLinkButton } from "./copy-link-button";
 import { CreateInviteButton } from "./create-invite-button";
 import { UnfriendButton } from "./unfriend-button";
 
-export const metadata: Metadata = { title: "친구 · 한 주에 한 주제" };
+export const metadata: Metadata = { title: "친구 · 소우주" };
 
 export default function FriendsPage({
   searchParams,

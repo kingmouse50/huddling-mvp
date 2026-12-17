@@ -7,7 +7,7 @@ import { DeleteAccountButton } from "./delete-account-button";
 import { PushToggle } from "./push-toggle";
 import { ReminderForm } from "./reminder-form";
 
-export const metadata: Metadata = { title: "설정 · 한 주에 한 주제" };
+export const metadata: Metadata = { title: "설정 · 소우주" };
 
 // 내 리마인드 설정을 읽어서 고르는 칸에 채워요.
 async function Reminder() {

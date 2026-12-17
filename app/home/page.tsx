@@ -8,7 +8,7 @@ import { logout } from "@/app/actions/auth";
 import { CurrentTopic, CurrentTopicFallback } from "@/app/current-topic";
 import { MyWeek } from "./my-week";
 
-export const metadata: Metadata = { title: "홈 · 한 주에 한 주제" };
+export const metadata: Metadata = { title: "홈 · 소우주" };
 
 export default function HomePage() {
   return (

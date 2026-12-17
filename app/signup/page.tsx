@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { safeNext } from "@/lib/next-path";
 import { SignupForm } from "./signup-form";
 
-export const metadata: Metadata = { title: "가입 · 한 주에 한 주제" };
+export const metadata: Metadata = { title: "가입 · 소우주" };
 
 export default function Page({ searchParams }: PageProps<"/signup">) {
   return (

@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getRevealedWeek } from "@/lib/weeks";
 import { CurrentTopic, CurrentTopicFallback } from "@/app/current-topic";
 
-export const metadata: Metadata = { title: "공개 · 한 주에 한 주제" };
+export const metadata: Metadata = { title: "공개 · 소우주" };
 
 const NEXT_LABEL = "다음 주 주제";
 
