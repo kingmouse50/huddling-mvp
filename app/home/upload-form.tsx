@@ -94,7 +94,7 @@ export function UploadForm({ remaining }: { remaining: number }) {
         }
         drop(item.key);
       }
-      showToast("올려 뒀어요. 일요일 밤 10시에 공개돼요.");
+      showToast("올려 뒀어요. 일요일 밤 9시에 공개돼요.");
     });
   }
 

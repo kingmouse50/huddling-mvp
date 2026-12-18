@@ -66,7 +66,7 @@ export async function MyWeek() {
           <>
             <p className="text-sm text-sub">
               이번 주에 {PHOTO_LIMIT}장까지 올릴 수 있어요. 친구에게는 일요일
-              밤 10시에 보여요.
+              밤 9시에 보여요.
             </p>
             <UploadForm remaining={PHOTO_LIMIT - count} />
           </>
@@ -79,7 +79,7 @@ export async function MyWeek() {
         </h2>
         {count > 0 && (
           <p className="text-sm text-sub">
-            사진과 글은 일요일 밤 10시 공개 전까지 고칠 수 있어요.
+            사진과 글은 일요일 밤 9시 공개 전까지 고칠 수 있어요.
           </p>
         )}
         {count === 0 ? (

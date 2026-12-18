@@ -37,7 +37,7 @@ export default function SettingsPage() {
       <section aria-label="알림" className="card flex flex-col gap-4">
         <h2 className="font-semibold">알림</h2>
         <p className="text-sm text-sub">
-          알림은 한 주에 많아야 두 번 와요. 일요일 밤 10시 공개 알림, 그리고
+          알림은 한 주에 많아야 두 번 와요. 일요일 밤 9시 공개 알림, 그리고
           아래에서 정한 리마인드예요.
         </p>
         <PushToggle />

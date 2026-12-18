@@ -51,7 +51,7 @@ export default function Page() {
             <p style={{ fontSize: 13 }}>{f.label}</p>
             <h2 style={{ fontSize: 24, fontWeight: f.bold }}>이번 주 주제</h2>
             <p style={{ fontSize: 16, lineHeight: 1.6 }}>
-              창밖 풍경을 올려 주세요. 일요일 밤 10시에 같이 봐요.
+              창밖 풍경을 올려 주세요. 일요일 밤 9시에 같이 봐요.
             </p>
             <p style={{ fontSize: 13 }}>친구 5명 · 12월 20일 · 0123456789</p>
             <p style={{ fontSize: 16, lineHeight: 1.6 }}>

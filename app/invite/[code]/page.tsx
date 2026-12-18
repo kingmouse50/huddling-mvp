@@ -98,7 +98,7 @@ async function Invite({ params, searchParams }: PageProps<"/invite/[code]">) {
             친구로 초대했어요.
           </p>
           <p className="text-sm text-sub">
-            친구가 되면 일요일 밤 10시에 서로 올린 사진을 볼 수 있어요.
+            친구가 되면 일요일 밤 9시에 서로 올린 사진을 볼 수 있어요.
           </p>
           {failed && (
             <p role="alert" className="text-sm text-danger">

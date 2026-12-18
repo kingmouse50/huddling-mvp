@@ -38,7 +38,7 @@ async function Revealed() {
   if (!revealed.week) {
     return (
       <p className="text-sm text-sub">
-        아직 공개된 사진이 없어요. 일요일 밤 10시에 한꺼번에 열려요.
+        아직 공개된 사진이 없어요. 일요일 밤 9시에 한꺼번에 열려요.
       </p>
     );
   }

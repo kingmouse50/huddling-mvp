@@ -248,7 +248,7 @@ export default function Page() {
                   textAlign: "center",
                 }}
               >
-                올려 뒀어요. 일요일 밤 10시에 공개돼요.
+                올려 뒀어요. 일요일 밤 9시에 공개돼요.
               </div>
             </section>
           </div>
