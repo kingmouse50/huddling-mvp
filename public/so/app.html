@@ -1,4 +1,112 @@
-<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="color-scheme" content="only light"><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html:not(.on_) body{opacity:0}#ev{width:180px;height:144px}#ev>*{position:absolute;left:0;width:180px;opacity:0}#ev .es,#ev .ex{top:16px}#ev .eo{top:-52px;transform-origin:50% 100%}#ev .ed{top:14px;overflow:visible}#ev .ep{left:34px;top:8px;width:112px;height:112px}
+<!doctype html><html lang="ko"><meta charset="utf-8"><style>[data-lost]{visibility:hidden!important}</style><script>// 그림을 받다가 끊기면 다시 받아요. 모든 화면의 맨 앞에 들어가요(build.mjs).
+// 그냥 두면 아이폰은 그 자리에 파란 물음표를, 버튼이면 버튼 크기로 늘려서 보여 줘요.
+(() => {
+  const WAIT = [400, 1200, 3000, 8000], OURS = /^\/(so\/i|photo)\//;
+  const bare = (u) => u.replace(/[?&]r=\d+$/, "");
+  let n = 0, late = [];
+  const fresh = (u) => `${bare(u)}${bare(u).includes("?") ? "&" : "?"}r=${++n}`;
+  // 뒤에서 따로 받아 보고, 받아지면 그 주소를 알려 줘요. i가 -1이면 처음 주소 그대로 확인만 해요
+  function get(u, i, ok) {
+    const m = new Image(), v = i < 0 ? u : fresh(u);
+    m.onload = () => ok(v, i);
+    m.onerror = () => (++i < WAIT.length ? setTimeout(get, WAIT[i], u, i, ok) : late.push([u, ok]));
+    m.src = v;
+  }
+  const show = (e) => e.currentTarget.removeAttribute("data-lost");
+  document.addEventListener("error", (e) => {
+    const t = e.target, k = t.localName === "img" ? "src" : t.localName === "image" ? "href" : "", u = k && t.getAttribute(k);
+    if (!u || !OURS.test(u)) return;
+    t.setAttribute("data-lost", ""); // 받을 때까지 숨겨요
+    t.addEventListener("load", show, { once: true });
+    t.lost_ = (t.lost_ || 0) + 1;
+    if (t.lost_ > 5) return;
+    // 사파리는 SVG 그림을 다시 받아도 load를 보내지 않아서, 따로 받아 본 뒤에 바꿔 넣어요
+    setTimeout(get, WAIT[0], u, 0, (v) => {
+      if (t.getAttribute(k) === u) t.setAttribute(k, v);
+      t.removeAttribute("data-lost");
+    });
+  }, true);
+  // 화면 뒤에서 그림을 합칠 때(decode)도 끊기면 다시 받아요.
+  // 홈은 이 그림들을 차례로 기다렸다가 열려서, 붙잡는 시간은 다 합쳐 4초까지만이에요. 넘으면 멈춘 행성으로 열려요
+  const decode = HTMLImageElement.prototype.decode;
+  let cut = -1e9;
+  HTMLImageElement.prototype.decode = async function () {
+    for (let i = 0; ; i++)
+      try {
+        return await decode.call(this);
+      } catch (e) {
+        const u = this.getAttribute("src") || "", now = performance.now();
+        if (now - cut > 30000) cut = now;
+        if (i >= WAIT.length || !OURS.test(u) || now + WAIT[i] - cut > 4000) throw e;
+        await new Promise((ok) => setTimeout(ok, WAIT[i]));
+        if (!this.isConnected && this.getAttribute("src") === u) this.src = fresh(u);
+      }
+  };
+  // 바탕과 테두리에 깐 그림(CSS)은 끊겨도 알려 주지 않아서, 화면이 뜬 뒤에 하나씩 확인해요.
+  // 화면 코드가 나중에 더하는 것도 있어서 몇 번 더 봐요
+  const BG = /url\((['"]?)(\/so\/i\/\w+\.webp)\1\)/g, seen = new Set(), won = new Map();
+  const plain = (s) => (s || "").replace(/\\([/.])/g, "$1"); // 사파리는 변수에 든 주소를 \/so\/i처럼 적어요
+  const styled = () => [...document.querySelectorAll("style,[style*='webp']")];
+  const got = (u) => performance.getEntriesByType("resource").filter((r) => r.initiatorType === "css" && bare(r.name).endsWith(u));
+  performance.setResourceTimingBufferSize?.(2000);
+  // 지금 화면에 깔려 있는 그림인지
+  function used(u) {
+    const say = [u];
+    for (const e of styled()) {
+      if (e.localName === "style") continue;
+      for (const m of plain(e.getAttribute("style")).matchAll(/([\w-]+)\s*:([^;]*)/g))
+        if (m[2].includes(u)) if (m[1].startsWith("--")) say.push(`var(${m[1]})`); else return true;
+    }
+    const hit = (rules) =>
+      [...rules].some((r) => {
+        if (!r.selectorText) return r.cssRules ? hit(r.cssRules) : false;
+        const a = plain(r.cssText);
+        if (!say.some((q) => a.includes(q))) return false;
+        try {
+          return [...document.querySelectorAll(r.selectorText.replace(/::?(before|after)/g, ""))].some((e) => e.getClientRects().length);
+        } catch {
+          return false;
+        }
+      });
+    return [...document.styleSheets].some((s) => hit(s.cssRules));
+  }
+  // 바탕 그림이 끊겼는지. 사파리는 도중에 끊긴 것을 기록에 남기지 않아서, 쓰는 곳이 있는지도 봐요
+  function hurt(u) {
+    const l = got(u);
+    return l.length ? l.some((r) => r.decodedBodySize < 100) : used(u);
+  }
+  function look() {
+    for (const s of styled()) {
+      const css = s.localName === "style", a = css ? s.textContent : plain(s.getAttribute("style"));
+      const b = a.replace(BG, (x, q, u) => {
+        if (won.has(u)) return `url(${q}${won.get(u)}${q})`;
+        if (!seen.has(u)) {
+          seen.add(u);
+          const fix = (v, i) => {
+            if (i < 0) return hurt(u) && get(u, 0, fix);
+            won.set(u, v);
+            look();
+          };
+          if (!got(u).some((r) => r.decodedBodySize > 100) || hurt(u)) get(u, -1, fix);
+        }
+        return x;
+      });
+      if (a !== b)
+        if (css) s.textContent = b;
+        else s.setAttribute("style", b);
+    }
+  }
+  addEventListener("load", () => [0, 1500, 5000, 15000].forEach((ms) => setTimeout(look, ms)));
+  // 인터넷이 다시 이어지거나 화면으로 돌아왔을 때 한 번 더 받아 봐요
+  function back() {
+    const l = late;
+    late = [];
+    for (const [u, ok] of l) get(u, 0, ok);
+  }
+  addEventListener("online", back);
+  document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && back());
+})();
+</script><meta name="color-scheme" content="only light"><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html:not(.on_) body{opacity:0}#ev{width:180px;height:144px}#ev>*{position:absolute;left:0;width:180px;opacity:0}#ev .es,#ev .ex{top:16px}#ev .eo{top:-52px;transform-origin:50% 100%}#ev .ed{top:14px;overflow:visible}#ev .ep{left:34px;top:8px;width:112px;height:112px}
 #ev.i_me .es,#ev.i_old .es,#ev.i_used .es,#ev.i_no .ed,#ev.i_fr .ep{opacity:1}
 #ev.i_used .es{animation:e3h .01s 1.02s linear both}#ev.i_used .eo{animation:e3o .3s 1.02s cubic-bezier(.3,1.5,.5,1) both}@keyframes e3h{from{opacity:1}to{opacity:0}}@keyframes e3o{0%{opacity:0;transform:scaleY(.72)}4%{opacity:1}100%{opacity:1;transform:none}}
 #ev.i_old .ex{animation:e3f .7s 1.25s ease-in-out both}@keyframes e3f{from{opacity:0}to{opacity:1}}
@@ -116,8 +224,8 @@ const ACC=window.ACC;ACC.q.hd_snt=[['sntl',300,238,240,-22]];ACC.f.hd_snt=[['snt
 function dress(root=document,w=U.wear){const q=s=>root.querySelector(s),I=(L)=>(L||[]).map(a=>`<img src="${A['t_'+a[0]]}" alt="" style="left:${a[1]/8}%;top:${a[2]/8}%;width:${a[3]/8}%;transform:translate(-50%,-50%) rotate(${a[4]}deg)">`).join('');
  q('.k-s').src=A['sc_'+w.sc];q('.k-fr').src=A['fr_'+w.sc];q('.k-sm').src=A['sm_'+w.sc];const ov=ACC.over.includes(w.hd);q('.k-a').innerHTML=ov?'':I(ACC.q[w.hd]);q('.k-o').innerHTML=ov?I(ACC.q[w.hd]):'';for(const e of root.querySelectorAll('.k-fa'))e.innerHTML=I(ACC.f[w.hd])}
 // ── 달별 표
-// ── 크리스마스 풍경 주에만 있는 것(12/25 금 첫 배포 기념). 이름표는 다른 주와 똑같이 '이번 주 주제'예요
-const SPT={'크리스마스 풍경':{id:'hd_snt',n:'산타 모자',im:'t_sntl'}};function wkT(e,on_){if(on_)e.textContent=window.START?.lb||'이번 주 주제'}
+// ── 크리스마스 풍경 주에만 있는 것(12/25 금 첫 배포 기념). by: 이 주제만 기간이 길어서 날짜를 적어요(12/25 금)
+const SPT={'크리스마스 풍경':{id:'hd_snt',n:'산타 모자',im:'t_sntl',by:'1월 3일'}};function wkT(e,on_){if(on_)e.textContent=window.START?.lb||(SPT[U.topic]?.by?SPT[U.topic].by+'까지의 주제':'이번 주 주제')}
 let CE={};
 function mkTable(){const t=$('tbl');t.innerHTML='';CE={};U.mo.forEach((m,i)=>{const s=document.createElement('section');s.className='mo';s.innerHTML=`<h3>${m.t}</h3><div class="rw">${m.c.map((c,j)=>c.p!=null?`<button class="ce" id="c${i}_${j}" style="grid-column:${c.w}" aria-label="${m.t} ${c.w}주차 ${c.t}"><span>${c.w}주차</span><i style="--f:${[.658,.668,.77,.745,.672,.84,.84,.716,0.76,0.8,0.8,0.76,0.78][SHP_(c.p)]}"><img src="${A['th'+c.p]}" alt=""></i><b class="tp_">${c.t}</b></button>`:c.seed!=null?`<button class="ce" id="c${i}_${j}" style="grid-column:${c.w}" aria-label="${m.t} ${c.w}주차 ${c.t}, 이번 주"><span>${c.w}주차</span><i class="sd"><img src="${A['sd'+c.seed]}" alt=""></i><b class="tp_">${c.t}</b></button>`:`<div class="ce no" id="c${i}_${j}" style="grid-column:${c.w}"><span>${c.w}주차</span><i class="sd"><img src="${A.soon}" alt=""></i></div>`).join('')}</div>`;t.append(s);m.c.forEach((c,j)=>{const e=s.querySelector('#c'+i+'_'+j);CE[i+'_'+j]={...c,m:m.t,el:e};if(c.p!=null)e.onclick=()=>nav('one',i+'_'+j);if(c.seed!=null)e.onclick=()=>nav('home')})})}
 const seedQ=()=>Object.keys(CE).find(q=>CE[q].seed!=null);
@@ -1111,14 +1219,14 @@ WP.fr=()=>{const w=w0();if(!ph||!wait())return w;const b=Q('.say',$('v_fr')),cb=
 document.head.insertAdjacentHTML('beforeend','<style>#v_fr.no{pointer-events:none!important}#v_fr.no .iv{pointer-events:auto}.cdw.iv span{white-space:nowrap}</style>');
 // ── 주가 계속 이어져요. 시간 순서로 늘어놓은 주에서 하나씩 꺼내요. START.wk=[달, 주]: 그 주에 와 있는 모습
 const SQ_=(()=>{const o=[];for(let i=WKS.length-1;i>=0;i--)for(const c of WKS[i].c)o.push({m:WKS[i].t,n:WKS[i].c.length,...c});return o})();
-// 처음 들어온 사람: 12월 4주에 시작해요. 1월은 색이 겹치지 않고, 넓은 고리끼리 이웃하지 않게 골랐어요
-const FST=[['12월',4,'크리스마스 풍경',43,1,4],['1월',1,'겨울 하늘',60,10,5],['1월',2,'따뜻한 것',25,0,5],['1월',3,'바다',53,5,5],['1월',4,'동네 한 바퀴',18,2,5],['1월',5,'밤에 본 불빛',72,1,5]].map(([m,w,t,p,ph,n])=>({m,w,t,p,ph,n}));
+// 처음 들어온 사람: 1월 1주에 시작해요(첫 주제를 1/3 일요일까지로 늘림, 12/25 금). 1월은 색이 겹치지 않고, 넓은 고리끼리 이웃하지 않게 골랐어요
+const FST=[['1월',1,'크리스마스 풍경',43,1,5],['1월',2,'겨울 하늘',60,10,5],['1월',3,'따뜻한 것',25,0,5],['1월',4,'바다',53,5,5],['1월',5,'동네 한 바퀴',18,2,5]].map(([m,w,t,p,ph,n])=>({m,w,t,p,ph,n}));
 const PHS_=[3,0,2,8,5,9,10,4,12],srcOf=s=>typeof s=='string'?s:A['ph'+s];let WQ=[];function more_(){const M=[...new Set(SQ_.map(q=>q.m))],y=/^\d+년 /,n=parseInt(U.now.m.replace(y,''));M.forEach((m,i)=>WQ.push(...SQ_.filter(q=>q.m==m).map(q=>({...q,m:(n+i)%12+1+'월'}))));return WQ.shift()}
 // 이미 올려 둔 모습일 때의 내 사진과 글: 그 주의 주제에 맞는 것으로
 function now_(){if(!U.n){U.ph=[];U.tx=[];U.used=[];return}const p=PM[U.topic]?.[0],n=p?+p[0].slice(2):8;U.ph=[n];U.tx=[window.START?.tx||(p?p[1]:'')];U.used=[PHS_.indexOf(n)]}
 function wk_(){const[m,w]=window.START?.wk||[2,3],c=WKS[m].c[w],i=SQ_.findIndex(q=>q.m==WKS[m].t&&q.w==c.w),M=JSON.parse(JSON.stringify(WKS.slice(m)));M[0].c.forEach((x,j)=>{if(j<w)return;delete x.p;delete x.ph;if(j>w)delete x.t});M[0].c[w].seed=c.p;
  U.mo=M;U.last=w?`0_${w-1}`:M[1]?`1_${M[1].c.length-1}`:'';U.now=SQ_[i];WQ=SQ_.slice(i+1);U.seed=c.p;U.topic=c.t;U.ms=new Set(M.slice(1).map(x=>x.t));now_()}
-const XM5={p:null};function fst_(){const q=FST[0];q.p=80+(XM5.p??window.START?.xp??0);U.mo=[{t:q.m,c:[{w:q.w,t:q.t,seed:q.p}]}];U.last='';U.now=q;WQ=[...FST.slice(1),...SQ_.filter(x=>/^[234]월/.test(x.m))];U.seed=q.p;U.topic=q.t;U.ms=new Set([q.m]);now_();U.own=new Set(['fr0','bb0','pf_k']);const k_=IT.findIndex(a=>a.id=='yd_snm');if(k_>=0)IT.splice(k_,1)}
+const XM5={p:null};function fst_(){const q=FST[0];q.p=80+(XM5.p??window.START?.xp??0);U.mo=[{t:q.m,c:Array.from({length:q.n-q.w+1},(_,i)=>i?{w:q.w+i}:{w:q.w,t:q.t,seed:q.p})}];U.last='';U.now=q;WQ=[...FST.slice(1),...SQ_.filter(x=>/^[234]월/.test(x.m))];U.seed=q.p;U.topic=q.t;U.ms=new Set([q.m]);now_();U.own=new Set(['fr0','bb0','pf_k']);const k_=IT.findIndex(a=>a.id=='yd_snm');if(k_>=0)IT.splice(k_,1)}
 setWeek=function(q){const f=q=='first',w=q=='wait';Object.assign(U,{phase:q=='ready'||f&&window.START?.r?'ready':w?'wait':'up',st:f?window.START?.tg?0:500:700,n:f?+(window.START?.n||0):w||window.START?.e?0:1,got:f||w?0:1,gw:f||w?0:1,inst:0,solo:0,seen:0,re:{}});f?fst_():wk_();if(w){U.topic='';U.mo[0].c.find(c=>c.seed!=null).t=''}set('sp',{v:U.st});mkTable();geo();skyIn();PI=-1;if(U.last)plSet(CE[U.last].p);home0()};
 // 홈의 카드가 처음부터 맞는 모습으로 있게(사진 위의 글, "이번 주 주제"가 보이는지)
 function home0(){const n=U.n&&U.phase=='up'?1:0;CV=LV=n;WR=1;PV_=n;NT=1;capT(n?U.tx[0]||'':'')}
@@ -1458,7 +1566,7 @@ const NOPL=()=>!U.mo.some(m=>m.c.some(c=>c.p!=null));
  const v=document.createElement('div');v.id='v_t0';v.className='a';v.style.cssText='left:0;top:0;width:100%;height:100%;pointer-events:none';v.innerHTML=chunk('fr','행성','<div class="em"><div class="say">첫 행성이 짐을 싸고 있어요.<br>다음 주에 이사 와요!</div></div>');$('v_fr').after(v);def('v_t0',{o:0});
  const w0=WP.tbl,x0=RX.tbl,hl=()=>{const y=ph?2*Math.round((H<640?.31:.27)*H):2*Math.round((.56*H+Math.max(0,700-H)*.28)/2);return ph?{hill:{x:W/2,y,s:G.hs},kt:{x:W/2,y:y+26*k,s:.86},po:1}:{hill:{x:W/2,y,s:bigS(y)},kt:{x:W/2,y:y+30*k,s:1},po:1}};
  WP.tbl=()=>NOPL()?hl():w0();RX.tbl=()=>NOPL()?[[W/2-190*k,hl().hill.y-340*k,W/2+190*k,hl().hill.y+20*k]]:x0();
- const i0=VW.tbl.in,o0=VW.tbl.out;VW.tbl.in=function(f,a){const no=NOPL();$('tb').inert=no;i0.call(this,f,a);if(!no){set('v_t0',{o:0});return}colPos('v_t0');const b=Q('.say',v),w=hl().kt;b.classList.toggle('n3',W<360);b.innerHTML=W<360?'첫 행성이<br>짐을 싸고 있어요.<br>다음 주에 이사 와요!':'첫 행성이 짐을 싸고 있어요.<br>다음 주에 이사 와요!';b.style.left=2*Math.round(Math.min(w.x+54*k,W-12-b.offsetWidth/2)/2)+'px';b.style.top=w.y-200*k*w.s-30*k+'px';if(E.v_t0.o<.02)set('v_t0',{y:50*k});go('v_t0',{y:0},.46,'o',.1);go('v_t0',{o:1},.2,'l',.12)};
+ const i0=VW.tbl.in,o0=VW.tbl.out;VW.tbl.in=function(f,a){const no=NOPL();$('tb').inert=no;i0.call(this,f,a);if(!no){set('v_t0',{o:0});return}colPos('v_t0');const b=Q('.say',v),w=hl().kt;b.classList.toggle('n3',W<360);b.innerHTML=(W<360?'첫 행성이<br>':'첫 행성이 ')+'짐을 싸고 있어요.<br>'+(SPT[U.topic]?.by||'다음 주')+'에 이사 와요!';b.style.left=2*Math.round(Math.min(w.x+54*k,W-12-b.offsetWidth/2)/2)+'px';b.style.top=w.y-200*k*w.s-30*k+'px';if(E.v_t0.o<.02)set('v_t0',{y:50*k});go('v_t0',{y:0},.46,'o',.1);go('v_t0',{o:1},.2,'l',.12)};
  VW.tbl.out=function(v_){o0.call(this,v_);if(E.v_t0.o>.004||E.v_t0.tw.o){go('v_t0',{y:50*k},.3,'i');go('v_t0',{o:0},.18,'l')}}}
 // ── 튜토리얼을 처음 마친 선물 500 스타(12/25 금). 한 사람에게 한 번만. 별 다섯이 키토에게서 별 칩으로 날아가 0에서 500이 돼요
 const TGIFT=500;let TGW=window.START?.tg?1:0;

@@ -8,6 +8,9 @@ const t = async (name, n, sql, want) => { if (/change_nickname/.test(sql) && !/2
 const own = async (name, sql, want) => { let got; try { got = Object.values((await db.query(sql)).rows[0] ?? {}).join("|"); } catch (e) { got = "ERR " + e.message; } const ok = want instanceof RegExp ? want.test(got) : got === want; if (!ok) bad++; console.log(ok ? "ok " : "BAD", name, "→", got); };
 await own("크리스마스 주의 행성은 트리(80번)", "select 8 + planet_color*8 + planet_shape from weeks where title='크리스마스 풍경'", "80");
 await own("겨울 하늘은 그대로 60번", "select 8 + planet_color*8 + planet_shape from weeks where title='겨울 하늘'", "60");
+const span = (n) => `select to_char(starts_at at time zone 'Asia/Seoul','MM-DD HH24:MI')||'~'||to_char(reveal_at at time zone 'Asia/Seoul','MM-DD HH24:MI') from weeks where title='${n}'`;
+await own("크리스마스 풍경만 1/3까지", span("크리스마스 풍경"), "12-20 21:00~01-03 21:00");
+await own("겨울 하늘은 바로 이어서 1/10까지", span("겨울 하늘"), "01-03 21:00~01-10 21:00");
 await own("크리스마스 색에 없는 모양은 거절", "update weeks set planet_shape=5 where title='크리스마스 풍경'", /ERR .*weeks_planet_color_check/);
 await own("색 10은 거절", "update weeks set planet_color=10 where title='겨울 하늘'", /ERR .*weeks_planet_color_check/);
 await db.exec(`insert into friendships(user_id,friend_id) values ('${U(1)}','${U(2)}'),('${U(2)}','${U(1)}')`);

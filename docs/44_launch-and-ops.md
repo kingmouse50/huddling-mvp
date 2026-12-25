@@ -30,7 +30,7 @@
 | 4 | 승인된 자바스크립트 원본에 `https://sowooju.app` 더하기 | 구글 클라우드 | 끝 (12/25 금) |
 | 5 | 알림 예약 작업이 부르는 주소 바꾸기 | 따로 하지 않아요. `20261225000000_new_app.sql`에 들어 있어요 | 그 SQL을 넣을 때 |
 | 6 | `huddling-mvp-mu.vercel.app`을 없애기. 넘기지 않고 "없는 주소"가 뜨게 막았어요. 이름까지 지우는 것은 Vercel → Settings → Domains에서 해요 | Vercel → 프로젝트의 Routing Rules "옛 주소 닫기" | 막는 것은 끝 (12/25 금) |
-| 7 | 구글 로그인 창에 `…supabase.co` 대신 `sowooju.app`이 보이게 하기. 코드는 12/25(금)에 넣었고, 비밀 값이 없으면 예전 길로 가요. ① 승인된 리디렉션 URI에 `https://sowooju.app/auth/google`을 **더하기**(있던 것은 지우지 않아요) ② 새 보안 비밀번호를 만들어 `GOOGLE_CLIENT_SECRET`으로 넣기(Production만) ③ 다시 배포하기 | ① 구글 클라우드 → 클라이언트 ② Vercel → Environment Variables ③ Claude | ①과 ②가 끝난 뒤 ③ |
+| 7 | 구글 로그인 창에 `…supabase.co` 대신 `sowooju.app`이 보이게 하기. 코드는 12/25(금)에 넣었고, 비밀 값이 없으면 예전 길로 가요. ① 승인된 리디렉션 URI에 `https://sowooju.app/auth/google`을 **더하기**(있던 것은 지우지 않아요) ② 새 보안 비밀번호를 만들어 `GOOGLE_CLIENT_SECRET`으로 넣기(Production만) ③ 다시 배포하기 | ① 구글 클라우드 → 클라이언트 ② Vercel → Environment Variables ③ Claude | 끝 (12/25 금). 로그인 창에 `sowooju.app`이 보이는 것까지 확인 |
 
 - 옛 주소는 Redirect URLs에 없어요. 그래서 새 앱을 배포한 뒤 옛 주소에서는 카카오와 구글로 로그인할 수 없어요. 그래서 12/25(금)에 옛 주소를 막았어요.
 - 5번보다 6번을 먼저 하면 알림이 끊길 수 있어요. 예약 작업이 옛 주소를 부르고 있어요. `[가정]`
@@ -116,11 +116,11 @@ select ops.done(1);
 
 ## 5. 매주 주제 넣기
 
-셋째 주는 **1/3(일) 밤 9시 전**에 넣어요. 새 SQL을 넣은 뒤에는 행성의 모양과 색도 꼭 같이 적어야 해요.
+셋째 주제는 **1/10(일) 밤 9시 전**에 넣어요. 첫 주제 "크리스마스 풍경"만 1/3(일) 밤 9시까지이고(12/25 금에 늘림), "겨울 하늘"은 1/3(일)~1/10(일)이에요. 새 SQL을 넣은 뒤에는 행성의 모양과 색도 꼭 같이 적어야 해요.
 
 ```sql
 insert into public.weeks (title, starts_at, reveal_at, planet_shape, planet_color)
-values ('주제', '2027-01-03 21:00+09', '2027-01-10 21:00+09', 모양, 색);
+values ('주제', '2027-01-10 21:00+09', '2027-01-17 21:00+09', 모양, 색);
 ```
 
 그림이 있는 짝은 26개예요. 다른 짝을 넣으면 행성이 보이지 않아요.

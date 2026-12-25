@@ -130,8 +130,11 @@ for (const k of ["app", "up", "tut"]) {
   docs[k] = docs[k].replace(WAIT, (m) => `parent.${k === "up" ? "parent." : ""}PRE_.font(${m},window)`);
 }
 
+// 그림을 받다가 끊기면 다시 받는 코드는 모든 화면의 맨 앞에 넣어요(먼저 듣고 있어야 놓치지 않아요).
+const FIRST = '<meta charset="utf-8">', LOST = `${FIRST}<style>[data-lost]{visibility:hidden!important}</style><script>${live("lost.js")}</script>`;
 for (const [k, t] of Object.entries(docs)) {
-  const s = (await strip(t)).replaceAll(FROM, FONT);
+  if (t.split(FIRST).length !== 2) throw new Error(`${k}: 맨 앞자리를 찾지 못했어요.`);
+  const s = (await strip(t)).replaceAll(FROM, FONT).replace(FIRST, () => LOST);
   if (!s.includes(FONT) || /https?:\/\/cdn\./.test(s)) throw new Error(`${k}: 글꼴 주소가 바뀌었는지 봐 주세요.`);
   if (/data:image\/(webp|png|jpeg)/.test(s)) throw new Error(`${k}: 글자로 된 그림이 남았어요.`);
   fs.writeFileSync(path.join(OUT, `${k}.html`), s);

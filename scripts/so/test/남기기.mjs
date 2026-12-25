@@ -1,7 +1,7 @@
 // 행성 보기에서 남기기: 한마디만 보내면 좋아요(1)가 같이 저장되고, 이모지는 바꿀 수 있고, 한마디가 있는 동안에는 뗄 수 없어요
 import{flow}from"./flow.mjs";
 await flow("lv","s=home&k=past",{},async p=>{
- await p.ready();await p.app("nav('tbl')");await p.tw(2);await p.app("openPl('1_0')");await p.wait(300);await p.tw(3.5);
+ await p.ready();await p.app("nav('tbl')");await p.tw(2);await p.app("openPl(U.last)");await p.wait(300);await p.tw(3.5);
  const rv=x=>p.in("rv",x),st=async()=>JSON.parse(await rv("JSON.stringify(ST[top_()])")),sent=async()=>JSON.parse(await p.log_()).filter(x=>x[0]=="sticker"||x[0]=="comment").map(x=>x[0]+":"+x[1].v);
  const idle=async()=>{for(let i=0;i<30&&await rv("!!busy");i++)await p.tw(.2);await p.tw(1.6)},same=(n,a,b)=>console.log(JSON.stringify(a)==JSON.stringify(b)?"좋음 "+n:"!! "+n+" "+JSON.stringify(a)+" ≠ "+JSON.stringify(b));
  const pk=async i=>{await rv("show(),0");await p.tw(.8);await rv("pick("+i+"),0")};

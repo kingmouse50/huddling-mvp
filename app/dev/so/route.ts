@@ -11,14 +11,16 @@ const pic = (c: string, t: string) =>
 
 function data(k: string, now: number): SoData {
   const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
-  const up = { m: "12월", w: 4, n: 4, t: "크리스마스 풍경", p: 80, id: 14, at: now + (k === "nine" ? 25e3 : 2 * 864e5) };
-  const nx = { m: "1월", w: 1, n: 5, t: "겨울 하늘", p: 60, id: 15, at: now + 7 * 864e5 };
+  const up = { m: "1월", w: 1, n: 5, t: "크리스마스 풍경", p: 80, id: 14, at: now + (k === "nine" ? 25e3 : 2 * 864e5) };
+  const nx = { m: "1월", w: 2, n: 5, t: "겨울 하늘", p: 60, id: 15, at: now + 7 * 864e5 };
   const my = { id: id(1), src: pic("#F7C9D4", "나"), t: "우리 집 트리", r: [] as never[] };
   const fr: [string, string, string, string][] = [
     [pic("#BFE3C8", "보리"), "보리", "동네 카페 창가", id(2)],
     [pic("#FBE3A8", "여름"), "여름비", "눈사람 만들었어요", id(3)],
   ];
   const re = fr.map(() => ({ s: 0, c: "" }));
+  // 첫 주제는 1/3(일)까지라 1월 1주차예요(12/25 금)
+  const rest = [{ w: 2 }, { w: 3 }, { w: 4 }, { w: 5 }];
   const base: SoData = {
     ts: now,
     nick: "달토끼",
@@ -34,7 +36,7 @@ function data(k: string, now: number): SoData {
     ],
     inv: [{ code: "ABC123", d: "1/1(금)" }],
     no: { rm: 1, d: 4, t: 3 },
-    mo: [{ t: "12월", c: [{ w: 4, id: 14, t: up.t, seed: 80, my: [], fr: [], re: [] }] }],
+    mo: [{ t: "1월", c: [{ w: 1, id: 14, t: up.t, seed: 80, my: [], fr: [], re: [] }, ...rest] }],
     last: "",
     lq: "",
     last_id: "",
@@ -44,14 +46,14 @@ function data(k: string, now: number): SoData {
     cur: up,
     ph: null,
     nx: null,
-    gm: { m: "1월", n: 5 },
+    gm: { m: "2월", n: 4 },
     ms: [],
     solo: 2,
     notices: [],
   };
   if (k === "first") return { ...base, st: 0, fl: [], inv: [] };
-  if (k === "wait") return { ...base, phase: "wait", topic: "", seed: 14, cur: { ...up, t: "", p: 14, id: 0, at: 0 }, mo: [{ t: "12월", c: [{ w: 4, t: "", seed: 14, my: [], fr: [], re: [] }] }] };
-  if (k === "done") return { ...base, ph: { id: my.id, src: my.src, t: my.t }, mo: [{ t: "12월", c: [{ ...base.mo[0].c[0], my: [my] }] }] };
+  if (k === "wait") return { ...base, phase: "wait", topic: "", seed: 14, cur: { ...up, t: "", p: 14, id: 0, at: 0 }, mo: [{ t: "1월", c: [{ w: 1, t: "", seed: 14, my: [], fr: [], re: [] }, ...rest] }] };
+  if (k === "done") return { ...base, ph: { id: my.id, src: my.src, t: my.t }, mo: [{ t: "1월", c: [{ ...base.mo[0].c[0], my: [my] }, ...rest] }] };
   if (k === "ready" || k === "solo" || k === "none")
     return {
       ...base,
@@ -60,7 +62,7 @@ function data(k: string, now: number): SoData {
       nx,
       ph: k === "none" ? null : { id: my.id, src: my.src, t: my.t },
       solo: k === "ready" ? 0 : k === "solo" ? 1 : 2,
-      mo: [{ t: "12월", c: [{ ...base.mo[0].c[0], my: k === "none" ? [] : [my], fr: k === "ready" ? fr : [], re: k === "ready" ? re : [] }] }],
+      mo: [{ t: "1월", c: [{ ...base.mo[0].c[0], my: k === "none" ? [] : [my], fr: k === "ready" ? fr : [], re: k === "ready" ? re : [] }, ...rest] }],
     };
   if (k === "notice") return { ...base, notices: [{ id: 7, t: "사진을 지웠어요", b: "“눈사람” 사진을 약관에 따라 지웠어요. 이유: 다른 사람의 얼굴이 허락 없이 나왔어요." }, { id: 8, t: "점검 안내", b: "1/2(토) 새벽 2시부터 10분 동안 쉬어요." }] };
   // 1월의 마지막 행성이 태어난 날. month는 다섯 주를 모두, month4는 네 주를 올린 달
@@ -94,14 +96,13 @@ function data(k: string, now: number): SoData {
       topic: nx.t,
       seed: 60,
       cur: nx,
-      last: "1_0",
-      lq: "1_0",
+      last: "0_0",
+      lq: "0_0",
       last_id: "14",
       mo: [
-        { t: "1월", c: [{ w: 1, id: 15, t: nx.t, seed: 60, my: [], fr: [], re: [] }, { w: 2 }, { w: 3 }, { w: 4 }, { w: 5 }] },
-        { t: "12월", c: [{ w: 4, id: 14, t: up.t, p: 80, my: [{ ...my, r }], fr, re: [{ s: 2, c: "" }, { s: 0, c: "귀여워요" }] }] },
+        { t: "1월", c: [{ w: 1, id: 14, t: up.t, p: 80, my: [{ ...my, r }], fr, re: [{ s: 2, c: "" }, { s: 0, c: "귀여워요" }] }, { w: 2, id: 15, t: nx.t, seed: 60, my: [], fr: [], re: [] }, ...rest.slice(1)] },
       ],
-      ms: ["12월"],
+      ms: [],
     };
   }
   return base;
