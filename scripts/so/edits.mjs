@@ -161,7 +161,12 @@ export const ENTRY = [
     "선 흔들림",
   ],
 ];
-export const LOGIN = [["putV(['moon@example.com','sowooju7','달토끼']);", "", "보기 값 빼기"]];
+export const LOGIN = [
+  ["putV(['moon@example.com','sowooju7','달토끼']);", "", "보기 값 빼기"],
+  // 5초 테스트에서 "일기 쓰는 앱인가?"라는 답을 듣고 바꿨어요(12/25 금). 시안의 문구도 바꾸면 이 두 줄은 지워요
+  ['<span class="l l1">매주 한 주제로 사진 한 장</span>', '<span class="l l1">친구들과 한 주에 사진 한 장</span>', "첫 화면 첫 줄"],
+  ['<span class="l l2">우리의 작은 우주를 만들어요</span>', '<span class="l l2">일요일 밤에 다 같이 열어 봐요</span>', "첫 화면 둘째 줄"],
+];
 export const INV = [
   ["putV(['moon@example.com','sowooju7','보리']);", "if(PAR&&PAR.by)document.querySelector('.nm').textContent=PAR.by+' 님이';", "보낸 사람"],
 ];
