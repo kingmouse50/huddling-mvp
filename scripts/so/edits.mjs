@@ -166,6 +166,24 @@ export const LOGIN = [
   // 5초 테스트에서 "일기 쓰는 앱인가?"라는 답을 듣고 바꿨어요(12/25 금). 시안의 문구도 바꾸면 이 두 줄은 지워요
   ['<span class="l l1">매주 한 주제로 사진 한 장</span>', '<span class="l l1">친구들과 한 주에 사진 한 장</span>', "첫 화면 첫 줄"],
   ['<span class="l l2">우리의 작은 우주를 만들어요</span>', '<span class="l l2">일요일 밤에 다 같이 열어 봐요</span>', "첫 화면 둘째 줄"],
+  // 별이 날아와 닿으면 카카오와 구글 버튼이 같은 때 같은 모양으로 펼쳐져요(12/26 토). 시안에도 넣으면 아래 "두 버튼 같이" 아홉 줄은 지워요
+  [
+    "y1=c.offsetTop+c.offsetParent.getBoundingClientRect().top+31,",
+    "g_=q('.b .gg'),y1=c.offsetTop+c.offsetParent.getBoundingClientRect().top+(g_?g_.offsetTop-6:31),",
+    "두 버튼 같이: 별이 두 버튼 사이에 닿아요",
+  ],
+  ["--a:-90deg;--l:64px;--k:0s", "--a:-90deg;--l:112px;--k:0s", "두 버튼 같이: 반짝이 1"],
+  ["--a:-128deg;--l:92px;--k:0.042s", "--a:-120deg;--l:130px;--k:0.042s", "두 버튼 같이: 반짝이 2"],
+  ["--a:-52deg;--l:92px;--k:0.042s", "--a:-60deg;--l:130px;--k:0.042s", "두 버튼 같이: 반짝이 3"],
+  ["--a:-160deg;--l:120px;--k:0.07s", "--a:-157deg;--l:184px;--k:0.07s", "두 버튼 같이: 반짝이 4"],
+  ["--a:-20deg;--l:120px;--k:0.07s", "--a:-23deg;--l:184px;--k:0.07s", "두 버튼 같이: 반짝이 5"],
+  ["--a:-108deg;--l:46px;--k:0.056s", "--a:119deg;--l:116px;--k:0.056s", "두 버튼 같이: 반짝이 6"],
+  ["--a:-72deg;--l:46px;--k:0.056s", "--a:61deg;--l:116px;--k:0.056s", "두 버튼 같이: 반짝이 7"],
+  [
+    /<\/style>(?=(?:(?!<\/style>)[\s\S])*<body)/,
+    "body:not(.skip):not(.iv) .b .cb{transform-origin:50% 72px}body:not(.skip):not(.iv) .b .gg{transform-origin:50% -4px;animation:grow .7s 1.29s cubic-bezier(.2,.8,.2,1) backwards}body:not(.skip):not(.iv) .b .kk,body:not(.skip):not(.iv) .b .gg .g,body:not(.skip):not(.iv) .b .gg b{animation:fade .308s 1.57s backwards}@media(prefers-reduced-motion:reduce){.b .gg.gg,.b .kk.kk,.b .gg .g.g,.b .gg b{animation:none!important}}</style>",
+    "두 버튼 같이: 같은 때 같은 움직임",
+  ],
 ];
 export const INV = [
   ["putV(['moon@example.com','sowooju7','보리']);", "if(PAR&&PAR.by)document.querySelector('.nm').textContent=PAR.by+' 님이';", "보낸 사람"],

@@ -15,7 +15,7 @@
   ld.querySelector(".st").append(b);
 
   // 그림과 영상은 내려가기 시작할 때 받아요. 첫 화면이 먼저 뜨게요
-  const PC = matchMedia("(min-width:700px)");
+  const PC = matchMedia("(min-width:600px)");
   // 멈춘 그림. 움직이지 않을 때 쓸 그림이 따로 있으면 그것을 보여 줘요
   const face = (v, still = RM) => (v.poster = (still && (PC.matches ? v.dataset.ps : v.dataset.ms)) || (PC.matches ? v.dataset.pp : v.dataset.mp));
   // 절전 모드라 저절로 틀 수 없으면 움직이지 않을 때의 그림을 보여 줘요
