@@ -33,12 +33,12 @@ export function SignupForm({ next }: { next?: string | null }) {
         />
       </label>
       <label className="flex flex-col gap-1">
-        <span className="text-sm">닉네임 (12자까지)</span>
+        <span className="text-sm">닉네임 (8자까지)</span>
         <input
           name="nickname"
           type="text"
           required
-          maxLength={12}
+          maxLength={8}
           defaultValue={state?.fields?.nickname}
           className="field"
         />

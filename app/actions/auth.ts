@@ -9,7 +9,7 @@ export type AuthFormState = {
   fields?: { email?: string; nickname?: string };
 } | undefined;
 
-const NICKNAME_MAX = 12;
+const NICKNAME_MAX = 8;
 const PASSWORD_MIN = 6;
 
 function text(formData: FormData, key: string) {

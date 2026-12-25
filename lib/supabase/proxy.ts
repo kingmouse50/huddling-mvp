@@ -1,11 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { safeNext } from "@/lib/next-path";
 
-// 로그인해야 들어갈 수 있는 주소
-const PROTECTED_PATHS = ["/home", "/friends", "/invite", "/photo", "/reveal", "/settings"];
-// 로그인한 사람은 다시 볼 필요가 없는 주소 (첫 화면 "/"도 같아요)
-const AUTH_PATHS = ["/login", "/signup"];
+// 새 앱에서 없어진 주소. 예전 알림이나 저장해 둔 주소로 열면 앱으로 보내요.
+// 로그인 전에 볼 화면은 첫 화면과 초대장이 알아서 골라요(lib/so/page.ts).
+const OLD_PATHS = ["/login", "/signup", "/friends", "/reveal", "/settings", "/drafts"];
 
 function startsWithAny(pathname: string, paths: string[]) {
   return paths.some((p) => pathname === p || pathname.startsWith(`${p}/`));
@@ -44,24 +42,10 @@ export async function updateSession(request: NextRequest) {
   const isLoggedIn = Boolean(data?.claims);
   const { pathname } = request.nextUrl;
 
-  let redirectTo: string | null = null;
-  // 로그인·가입 뒤에 돌아갈 주소(초대 화면만)
-  let nextPath: string | null = null;
-  if (!isLoggedIn && startsWithAny(pathname, PROTECTED_PATHS)) {
-    redirectTo = "/login";
-    nextPath = safeNext(pathname);
-  } else if (
-    isLoggedIn &&
-    (pathname === "/" || startsWithAny(pathname, AUTH_PATHS))
-  ) {
-    redirectTo = safeNext(request.nextUrl.searchParams.get("next")) ?? "/home";
-  }
-
-  if (redirectTo) {
+  if (startsWithAny(pathname, OLD_PATHS)) {
     const url = request.nextUrl.clone();
-    url.pathname = redirectTo;
+    url.pathname = isLoggedIn ? "/home" : "/";
     url.search = "";
-    if (nextPath) url.searchParams.set("next", nextPath);
     const redirectResponse = NextResponse.redirect(url);
     // 새로 고친 로그인 쿠키를 그대로 옮겨 줘요.
     supabaseResponse.cookies
