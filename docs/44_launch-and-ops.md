@@ -49,7 +49,7 @@ node scripts/so/build.mjs "<소우주-전체-5_움직이는시안.html의 전체
 - 시안의 코드가 바뀌어 자리가 어긋나면, 어디인지 말하고 멈춰요. `scripts/so/edits.mjs`에서 그 자리를 고쳐요.
 - `docs/42_terms-privacy.md`가 바뀌었으면: `node scripts/so/terms.mjs <그 파일의 주소>`
 - 로고나 첫 화면이 바뀌었으면: `node scripts/so/splash.mjs`(아이폰에서 켤 때의 그림 12장)
-- 랜딩(기본 주소를 로그인 없이 열었을 때 첫 화면 아래로 이어지는 소개)은 앱 화면과 따로예요. 문구나 모양을 바꾸면 `node scripts/land/build.mjs`. 그림과 영상은 `public/land/`에 있고, 바꿀 때 이름 끝의 번호를 올려요.
+- 랜딩(기본 주소를 로그인 없이 열었을 때 첫 화면 아래로 이어지는 소개)은 앱 화면과 따로예요. 문구나 모양을 바꾸면 `node scripts/land/build.mjs`. 문구는 `copy.mjs`, 첫 화면에 덧입히는 모양은 `first.css`, 소개는 `html.mjs`와 `land.css`예요. 그림과 영상은 `public/land/`에 있고, 바꿀 때 이름 끝의 번호를 올려요.
 - 화면 시험: 개발 서버를 켠 채로 `node scripts/so/test/all.mjs`. 끝까지 눌리는지를 보고, 값은 스타, 선물, 고친 글만 확인해요. 나머지 값은 하나씩 돌려서 읽어요.
 - 구글 로그인 시험: `node scripts/so/test/구글로그인.mjs`. 구글과 Supabase는 흉내만 내요.
 - 다크 모드: 안쪽 화면마다 "항상 밝게" 표시가 있어야 해요(build.mjs가 넣어요). `SO_DARK=1`을 붙이면 갤럭시처럼 색을 억지로 뒤집는 휴대폰을 흉내 내요.
