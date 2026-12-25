@@ -1,8 +1,20 @@
 import{flow}from"./flow.mjs";
-const K=process.argv[2]||"gift";
-// 크리스마스 행성을 다 본 뒤의 산타 모자, 새 소식 알람벨, 프로필 동물 바꾸기
-if(K=="gift")await flow("gn","s=home&k=ready",{pre:"localStorage.so_al=1"},async p=>{
+const K=process.argv[2]||"nogift";
+// 크리스마스 행성을 다 본 뒤, 새 소식 알람벨, 프로필 동물 바꾸기
+// 산타 모자 선물은 미뤘어요(12/25 금). 선물 없이 바로 새 씨앗으로 가고, 서버에도 달라고 하지 않아요
+if(K=="nogift")await flow("gz","s=home&k=ready",{pre:"localStorage.so_al=1"},async p=>{
  await p.ready();await p.tw(3);
+ await p.click("app","#sdb");await p.wait(200);await p.tw(9);
+ await p.click("app","#btn");await p.wait(200);await p.tw(3.5);
+ for(let i=0;i<2;i++){await p.in("rv","next(1)");await p.tw(1.6)}
+ await p.wait(300);await p.tw(6);const v=await p.app("view");console.log("다 본 뒤",v);await p.snap();
+ if(v!=="done"&&v!=="home")console.log("!! 새 씨앗으로 가지 않았어요:",v);
+ const w=await p.app("JSON.stringify([U.wear.hd,U.own.has('hd_snt')])"),L=await p.log_();console.log(w,L);if(w!=='["hd_scf",false]'||/weekgift/.test(L))console.log("!! 선물을 받았어요");
+ await p.wait(400);await p.tw(5);await p.snap();
+});
+// 다시 열 때를 위해 남겨 둔 시험: 선물이 켜져 있으면 모자를 받아 써요
+if(K=="gift")await flow("gn","s=home&k=ready",{pre:"localStorage.so_al=1"},async p=>{
+ await p.ready();await p.app("GIFT_OFF=0");await p.tw(3);
  await p.click("app","#sdb");await p.wait(200);await p.tw(9);
  await p.click("app","#btn");await p.wait(200);await p.tw(3.5);
  for(let i=0;i<2;i++){await p.in("rv","next(1)");await p.tw(1.6)}
@@ -14,7 +26,7 @@ if(K=="gift")await flow("gn","s=home&k=ready",{pre:"localStorage.so_al=1"},async
 });
 // 못 받았을 때: 쓰지 않은 것으로 돌아가요
 if(K=="lost")await flow("gb","s=home&k=ready",{pre:"localStorage.so_al=1"},async p=>{
- await p.ready();await p.tw(3);await p.click("app","#sdb");await p.wait(200);await p.tw(9);await p.click("app","#btn");await p.wait(200);await p.tw(3.5);
+ await p.ready();await p.app("GIFT_OFF=0");await p.tw(3);await p.click("app","#sdb");await p.wait(200);await p.tw(9);await p.click("app","#btn");await p.wait(200);await p.tw(3.5);
  for(let i=0;i<2;i++){await p.in("rv","next(1)");await p.tw(1.6)}await p.wait(300);await p.tw(6);await p.ev("window.BAD='weekgift'");
  await p.click("app","#btn");await p.wait(500);await p.tw(2);await p.snap();const w=await p.app("JSON.stringify([U.wear.hd||'0',U.own.has('hd_snt')])");console.log("못 받은 뒤",w);if(!/^\["hd_scf",false\]$/.test(w))console.log("!! 되돌아가지 않았어요",w);
 });

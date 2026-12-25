@@ -1518,7 +1518,7 @@ const avB=(n,z)=>{const w=FW_(n);return`<span class="zav" style="width:${z}px;he
 def('xg',{an:[95,138],o:0});def('xh',{an:[115,95],o:0});for(const i of['xt','xp','xl'])def(i,{an:'translate(-50%,-50%)',o:0});
 let XG={},SN={};LAY.push(()=>{const h=DR.hill,x=W/2-66*k,b=W/2+74*k;XG={hill:h,kt:{x,y:hillY(x,h)+24*k,s:.8},b:{x:b,y:hillY(b,h)+16*k,s:.58*k},t:h.y+92*k,p:h.y+148*k,bt:h.y+238*k,l:h.y+238*k+66*G.btn[2]}});
 WP.snt=()=>({hill:XG.hill,kt:XG.kt,po:1});RX.snt=()=>[[XG.kt.x-90*k,XG.kt.y-210*k,XG.b.x+80*k,XG.b.y+20*k]];
-const sGift=q=>{const g=SPT[CE[q]?.t];return g&&!U.own.has(g.id)?g:null};
+let GIFT_OFF=1;const sGift=q=>{const g=SPT[CE[q]?.t];return!GIFT_OFF&&g&&!U.own.has(g.id)?g:null};
 // 모자가 얹힐 자리는 지금 서 있는 동물의 머리에서 바로 재요
 const hdAt=()=>{const i=KA(AN_)[1]._ac?.firstElementChild,q=i?.getBoundingClientRect(),z=$('root').getBoundingClientRect();return q&&q.width?[q.left-z.left+q.width/2,q.top-z.top+q.height/2]:[E.kt.x,E.kt.y-210*k*E.kt.s]};
 VW.snt={in(){const g=SN.g=SPT[CE[U.last]?.t]||Object.values(SPT)[0],K=()=>KA(AN_)[1],b=XG.b,L=Q('#xg .g1');menu(0);geo();land('snt',.6);SN.ok=0;SN.t=U.last;
