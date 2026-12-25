@@ -16,6 +16,15 @@ await own("색 10은 거절", "update weeks set planet_color=10 where title='겨
 await db.exec(`insert into friendships(user_id,friend_id) values ('${U(1)}','${U(2)}'),('${U(2)}','${U(1)}')`);
 for (const n of [1, 2]) await t(`사람${n} 동의`, n, `select start_membership('사람${n}','2026-12-25',true)`, "ok");
 const wk = (await db.query("select id from weeks where title='크리스마스 풍경'")).rows[0].id;
+// 별 목도리(20261225030000_star_scarf.sql)
+await t("처음에는 별 목도리를 두름", 1, `select wear_head from profiles where id='${U(1)}'`, "head-star-scarf");
+await t("목도리 벗기", 1, "select wear_item('head',null)", "ok");
+await t("아무것도 안 쓴 모습으로 남음", 1, `select coalesce(wear_head,'없음') from profiles where id='${U(1)}'`, "없음");
+await t("산 적이 없어도 다시 두름", 1, "select wear_item('head','head-star-scarf')", "ok");
+await t("친구에게도 보임(목도리)", 2, `select wear_head from profiles where id='${U(1)}'`, "head-star-scarf");
+await t("다른 자리에는 못 둘러요", 1, "select wear_item('yard','head-star-scarf')", "not_owned");
+await t("목도리는 사는 것이 아님", 1, "select buy_item('head-star-scarf')", "not_found");
+await t("로그인 안 한 사람은 못 두름", 0, "select wear_item('head','head-star-scarf')", /permission denied/);
 await t("공개 전에는 모자를 못 받음", 1, `select take_week_gift(${wk})`, "not_yet");
 await t("없는 모자는 못 씀", 1, "select wear_item('head','head-santa')", "not_owned");
 await db.exec(`update weeks set starts_at=now()-interval '7 days', reveal_at=now()+interval '50 milliseconds' where id=${wk}`); await new Promise((r) => setTimeout(r, 200));
@@ -26,6 +35,7 @@ await t("친구에게도 보임", 2, `select wear_head from profiles where id='$
 await t("별마당에서는 못 삼", 1, "select buy_item('head-santa')", "not_found");
 await db.exec(`insert into auth.users(id,email,raw_app_meta_data) values('${U(6)}','n@t','{"provider":"kakao"}')`);
 await t("공개된 뒤에 들어온 사람", 6, "select start_membership('늦은 사람','2026-12-25',true)", "ok");
+await t("새로 들어온 사람도 별 목도리", 6, `select wear_head from profiles where id='${U(6)}'`, "head-star-scarf");
 await t("늦게 들어오면 못 받음", 6, `select take_week_gift(${wk})`, "not_yet");
 await t("선물이 없는 주", 1, "select take_week_gift(999)", "not_found");
 await t("로그인 안 한 사람", 0, `select take_week_gift(${wk})`, /permission denied/);

@@ -3,7 +3,7 @@
 (() => {
   const P = parent.PRE_, D0_ = window.START?.d;
   // 안쪽에서 로그인 전(쓸 수 없는 초대장)일 때 쓰는 빈 자료
-  const NONE = { ts: Date.now(), nick: "", st: 0, own: [], wear: { hd: "", sc: "blue", fr: "0", bb: "0", yd: "", pf: "k", rg: "ws" }, fl: [], inv: [], no: { rm: 0, d: 5, t: 2 }, mo: [{ t: "12월", c: [] }], last: "", phase: "wait", topic: "", seed: 14, cur: { m: "12월", w: 1, t: "", p: 14, id: 0, at: 0 }, ph: null, nx: null, ms: [], gm: null, notices: [] };
+  const NONE = { ts: Date.now(), nick: "", st: 0, own: [], wear: { hd: "hd_scf", sc: "blue", fr: "0", bb: "0", yd: "", pf: "k", rg: "ws" }, fl: [], inv: [], no: { rm: 0, d: 5, t: 2 }, mo: [{ t: "12월", c: [] }], last: "", phase: "wait", topic: "", seed: 14, cur: { m: "12월", w: 1, t: "", p: 14, id: 0, at: 0 }, ph: null, nx: null, ms: [], gm: null, notices: [] };
   const PLAIN = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100"><path fill="#D3ECFB" d="M0 0h80v100H0z"/></svg>');
   // 프로필 동물: 키토, 마스(생쥐), 키티(치즈 고양이). 더하면 여기와 lib/so/items.ts에
   const RIG = { k: "kito", m: "mouse", c: "cheese" };

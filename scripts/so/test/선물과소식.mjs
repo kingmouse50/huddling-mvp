@@ -16,7 +16,7 @@ if(K=="gift")await flow("gn","s=home&k=ready",{pre:"localStorage.so_al=1"},async
 if(K=="lost")await flow("gb","s=home&k=ready",{pre:"localStorage.so_al=1"},async p=>{
  await p.ready();await p.tw(3);await p.click("app","#sdb");await p.wait(200);await p.tw(9);await p.click("app","#btn");await p.wait(200);await p.tw(3.5);
  for(let i=0;i<2;i++){await p.in("rv","next(1)");await p.tw(1.6)}await p.wait(300);await p.tw(6);await p.ev("window.BAD='weekgift'");
- await p.click("app","#btn");await p.wait(500);await p.tw(2);await p.snap();const w=await p.app("JSON.stringify([U.wear.hd||'0',U.own.has('hd_snt')])");console.log("못 받은 뒤",w);if(!/^\["0",false\]$/.test(w))console.log("!! 되돌아가지 않았어요",w);
+ await p.click("app","#btn");await p.wait(500);await p.tw(2);await p.snap();const w=await p.app("JSON.stringify([U.wear.hd||'0',U.own.has('hd_snt')])");console.log("못 받은 뒤",w);if(!/^\["hd_scf",false\]$/.test(w))console.log("!! 되돌아가지 않았어요",w);
 });
 if(K=="animal")await flow("ga","s=home&k=up",{pre:"window.ST_=100"},async p=>{
  await p.ready();await p.app("U.st=500;nav('yard')");await p.tw(1.5);await p.app("setCat('pf')");await p.tw(.6);await p.snap();

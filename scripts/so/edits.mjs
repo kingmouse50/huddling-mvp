@@ -74,6 +74,15 @@ export const APP = [
   // 튜토리얼을 마친 선물은 다음 주제가 아직 없는 때(wait)에도 줘요
   ["if(view!='home'||FR.cur||busy||U.phase!='up'){if(view=='yard')tgEnd()", "if(view!='home'||FR.cur||busy||U.phase=='ready'){if(view=='yard')tgEnd()", "튜토리얼을 마친 선물"],
   ["Q('#kgo',r).onclick=()=>{closeSheet();U.os='i27';on(.3,()=>nav('inst'))}", "Q('#kgo',r).onclick=()=>{closeSheet();out_()}", "바깥 브라우저로 열기"],
+  // 선이 흔들리는 움직임: 필터로 다시 그리지 않고 미리 그려 둔 네 장을 바꿔 끼워요(boil.js)
+  [
+    "e.style.filter=`url(#${z}${(n+j)%N_})`});for(const e of NOF)if(!now.has(e))e.style.filter='';NOF.clear();now.forEach(e=>NOF.add(e))}};",
+    "const B=BOIL,k=z[2],m=n+j;B.n=n;if(BO!=5)return;if(q=='#kp'||q=='#sdi')for(const i of e.querySelectorAll('img'))B.img(i,k,m);else if(e.localName=='img')B.img(e,k,m);else if(e.localName!='canvas')B.bg(e,k,m)});if(PI<0||E.pl.o<.004)BOIL.free()}};",
+    "선 흔들림",
+  ],
+  ["PLX.draw(PX,PI,RD?0:T,{z:w/300});", "BOIL.on=!RD&&BO==5;PLX.draw(PX,PI,RD?0:T,{z:w/300});BOIL.on=false;", "행성의 선 흔들림"],
+  ["const im=(i,w,h)=>{const m=z*w,q=m>i.width*.7?0:m>i.width*.34?2:4;", "const im=(i,w,h)=>{const v=BOIL.part(i,w);if(v)return v;const m=z*w,q=m>i.width*.7?0:m>i.width*.34?2:4;", "행성 부품의 선"],
+  ["const im=(i,w)=>{const m=z*w,q=m>i.width*.7?0:m>i.width*.34?2:m>i.width*.17?4:8;", "const im=(i,w)=>{const v=BOIL.part(i,w);if(v)return v;const m=z*w,q=m>i.width*.7?0:m>i.width*.34?2:m>i.width*.17?4:8;", "크리스마스 행성 부품의 선"],
 ];
 
 // ── 사진 올리기
@@ -144,6 +153,12 @@ export const ENTRY = [
     "<span>만 14세 이상이고 <u>약관</u>에 동의해요</span>",
     `<span>만 14세 이상이고 <u onclick="event.preventDefault();window.PAR&&PAR.doc('terms')">약관</u>에 동의해요</span>`,
     "약관 보기",
+  ],
+  ["@media(prefers-reduced-motion:no-preference){.lb{filter:url(#lb0)}.ls{filter:url(#ls0)}}", "", "선 흔들림의 처음 필터 빼기"],
+  [
+    "e.style.filter='url(#'+(e.classList.contains('lb')?'lb':'ls')+(n+(e.classList.contains('lb')?0:j))%4+')'",
+    "var b=e.classList.contains('lb');BOIL.svg(e,b?'b':'s',b?n:n+j)",
+    "선 흔들림",
   ],
 ];
 export const LOGIN = [["putV(['moon@example.com','sowooju7','달토끼']);", "", "보기 값 빼기"]];

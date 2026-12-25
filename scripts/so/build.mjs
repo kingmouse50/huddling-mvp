@@ -134,7 +134,9 @@ for (const k of ["app", "up", "tut"]) {
 const FIRST = '<meta charset="utf-8">', LOST = `${FIRST}<style>[data-lost]{visibility:hidden!important}</style><script>${live("lost.js")}</script>`;
 for (const [k, t] of Object.entries(docs)) {
   if (t.split(FIRST).length !== 2) throw new Error(`${k}: 맨 앞자리를 찾지 못했어요.`);
-  const s = (await strip(t)).replaceAll(FROM, FONT).replace(FIRST, () => LOST);
+  // 선이 흔들리는 화면에는 그 움직임을 가볍게 돌리는 코드도 같이 넣어요
+  const HEAD = t.includes("BOIL") ? `${LOST}<script>${live("boil.js")}</script>` : LOST;
+  const s = (await strip(t)).replaceAll(FROM, FONT).replace(FIRST, () => HEAD);
   if (!s.includes(FONT) || /https?:\/\/cdn\./.test(s)) throw new Error(`${k}: 글꼴 주소가 바뀌었는지 봐 주세요.`);
   if (/data:image\/(webp|png|jpeg)/.test(s)) throw new Error(`${k}: 글자로 된 그림이 남았어요.`);
   fs.writeFileSync(path.join(OUT, `${k}.html`), s);

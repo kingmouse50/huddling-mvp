@@ -106,6 +106,251 @@
   addEventListener("online", back);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && back());
 })();
+</script><script>// 검은 선이 아주 조금 흔들리는 움직임(자글거리는 선)을 가볍게 돌려요. 홈, 첫 화면, 초대 화면에 들어가요(build.mjs).
+// 시안은 흔들릴 때마다 필터로 선을 처음부터 다시 그려요. 아이폰에서는 그때마다 화면이 0.3초씩 멈췄어요(12/25 금).
+// 여기서는 같은 계산을 화면 뒤에서 한 번만 해서 네 장을 두 줄로 이어 두고, 보이는 자리만 옮겨요.
+// 화면 뒤에서 그리지 못하는 오래된 휴대폰에서는 선이 가만히 있어요.
+window.BOIL = (() => {
+  // s 선이 움직이는 폭, f 움직임의 결, g 선 안의 크레파스 결, c 칠의 결(시안의 lna, lnb, lnc, ls와 같은 값)
+  const KIND = { a: { s: 2.3, f: 0.02, g: 0.2 }, b: { s: 1.5, f: 0.026, g: 0.16 }, c: { s: 1.5, f: 0.026, g: 0.16, c: 0.06 }, s: { s: 1.3, f: 0.05, g: 0 } };
+
+  // ── 화면 뒤에서 도는 부분
+  function work() {
+    const tables = new Map();
+    // SVG의 feTurbulence와 같은 계산
+    function table(seed) {
+      if (tables.has(seed)) return tables.get(seed);
+      let q = seed;
+      const next = () => ((q = 16807 * (q % 127773) - 2836 * ((q / 127773) | 0)) <= 0 && (q += 2147483647), q);
+      const L = new Int32Array(514), G = [0, 1, 2, 3].map(() => new Float64Array(1028));
+      for (const g of G)
+        for (let i = 0; i < 256; i++) {
+          const x = ((next() % 512) - 256) / 256, y = ((next() % 512) - 256) / 256, d = Math.hypot(x, y) || 1;
+          L[i] = i;
+          g[i * 2] = x / d;
+          g[i * 2 + 1] = y / d;
+        }
+      for (let i = 255; i; i--) {
+        const k = L[i], j = next() % 256;
+        L[i] = L[j];
+        L[j] = k;
+      }
+      for (let i = 0; i < 258; i++) {
+        L[256 + i] = L[i];
+        for (const g of G) (g[512 + i * 2] = g[i * 2]), (g[513 + i * 2] = g[i * 2 + 1]);
+      }
+      const o = { L, G };
+      tables.set(seed, o);
+      return o;
+    }
+    function noise({ L, G }, k, x, y) {
+      x += 4096;
+      y += 4096;
+      const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, a = X & 255, b = Y & 255, g = G[k];
+      const i = L[a], j = L[(a + 1) & 255], p = L[i + b] * 2, q = L[j + b] * 2, r = L[i + ((b + 1) & 255)] * 2, s = L[j + ((b + 1) & 255)] * 2;
+      const e = u * u * (3 - 2 * u), h = v * v * (3 - 2 * v);
+      const m = u * g[p] + v * g[p + 1], n = m + e * ((u - 1) * g[q] + v * g[q + 1] - m);
+      const c = u * g[r] + (v - 1) * g[r + 1], d = c + e * ((u - 1) * g[s] + (v - 1) * g[s + 1] - c);
+      return n + h * (d - n);
+    }
+    async function draw({ u, m, w, k, cap, bmp }) {
+      m ||= await createImageBitmap(await (await fetch(u)).blob());
+      // 이은 그림의 한 변이 4096을 넘으면 사파리가 줄여서 그려 선이 어긋나요
+      const W = Math.floor(Math.min(m.width, cap || 2048, (2048 * m.width) / m.height)), H = Math.round((m.height * W) / m.width), z = W / w; // z: 화면 1칸에 든 점의 수
+      const cv = new OffscreenCanvas(W, H), x = cv.getContext("2d", { willReadFrequently: true });
+      x.imageSmoothingQuality = "high";
+      x.drawImage(m, 0, 0, W, H);
+      m.close();
+      const S = x.getImageData(0, 0, W, H).data, N = W * H, R = Math.ceil(k.s * z * 0.5) + 1;
+      // 선 둘레만 골라요. 면은 그대로 둬요
+      const row = new Uint8Array(N), near = new Uint8Array(N), at = [];
+      let some = false;
+      for (let y = 0; y < H; y++)
+        for (let i = y * W, e = i + W, l = -1e9, f = i; i < e; i++) {
+          const o = i * 4;
+          if (S[o + 3] > 20 && S[o] + S[o + 1] + S[o + 2] < 313) {
+            for (f = Math.max(f, i - R, y * W); f <= i; f++) row[f] = 1;
+            l = i;
+            some = true;
+          } else if (i - l <= R) (row[i] = 1), (f = i + 1);
+        }
+      if (!some) return null;
+      for (let c = 0; c < W; c++)
+        for (let y = 0, l = -1e9, f = 0; y < H; y++) {
+          if (row[y * W + c]) {
+            for (f = Math.max(f, y - R, 0); f <= y; f++) near[f * W + c] = 1;
+            l = y;
+          } else if (y - l <= R) (near[y * W + c] = 1), (f = y + 1);
+        }
+      for (let i = 0; i < N; i++) if (near[i] || (k.c && S[i * 4 + 3])) at.push(i);
+      const out = new Uint8ClampedArray(S.length), all = bmp ? [] : new OffscreenCanvas(W * 2, H * 2), ax = bmp ? null : all.getContext("2d");
+      const d = k.s * z;
+      for (let n = 0; n < 4; n++) {
+        const tw = table(3 + n * 17), tt = table(41 + n * 9), tc = table(5 + n * 11);
+        out.set(S);
+        for (const i of at) {
+          const px = i % W, py = (i / W) | 0, X = px / z, Y = py / z, o = i * 4;
+          let r, g, b, a;
+          if (near[i]) {
+            // 가장 가까운 점을 그대로 가져와요. 섞으면 크레파스 결이 뭉개져요
+            const sx = Math.min(W - 1, Math.max(0, Math.round(px + (d * noise(tw, 0, X * k.f, Y * k.f)) / 2))), sy = Math.min(H - 1, Math.max(0, Math.round(py + (d * noise(tw, 1, X * k.f, Y * k.f)) / 2)));
+            const p = (sy * W + sx) * 4;
+            a = S[p + 3];
+            if (!a) {
+              out[o + 3] = 0;
+              continue;
+            }
+            r = S[p];
+            g = S[p + 1];
+            b = S[p + 2];
+            const q_ = Math.min(1, 2.7 - (2.2 * (r + g + b)) / 255);
+            if (k.g && q_ > 0) {
+              const t = 0.5 + (noise(tt, 0, X * 0.3, Y * 0.22) + noise(tt, 0, X * 0.6, Y * 0.44) / 2) / 2, e = k.g * q_ * Math.min(1, Math.max(0, 3.2 * t - 1.35)) * 255;
+              r += 0.56 * e;
+              g += 0.7 * e;
+              b += 0.9 * e;
+            }
+          } else (r = S[o]), (g = S[o + 1]), (b = S[o + 2]), (a = S[o + 3]);
+          if (k.c) {
+            const t = 0.5 + (noise(tc, 0, X * 0.34, Y * 0.2) + noise(tc, 0, X * 0.68, Y * 0.4) / 2) / 2, e = 1 + k.c * Math.min(1, Math.max(0, 2 * t - 0.7));
+            r *= e;
+            g *= e;
+            b *= e;
+          }
+          out[o] = r;
+          out[o + 1] = g;
+          out[o + 2] = b;
+          out[o + 3] = a;
+        }
+        const id = new ImageData(out, W, H);
+        if (bmp) all.push(await createImageBitmap(id));
+        else ax.putImageData(id, (n & 1) * W, (n >> 1) * H);
+      }
+      return bmp ? all : all.convertToBlob({ type: "image/png" });
+    }
+    let line = Promise.resolve();
+    onmessage = ({ data }) => {
+      line = line.then(async () => {
+        let r = null;
+        try {
+          r = await draw(data);
+        } catch {}
+        postMessage({ id: data.id, r }, Array.isArray(r) ? r : []);
+      });
+    };
+  }
+
+  // ── 화면 쪽
+  const made = new Map(), asked = [];
+  let wk = null;
+  const can = typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined" && typeof createImageBitmap !== "undefined";
+  function ask(u, w, kind, bmp, e) {
+    const key = `${kind}${bmp ? "*" : ""}${w} ${u}`;
+    let o = made.get(key);
+    if (o) return o;
+    made.set(key, (o = {}));
+    if (!can) return o;
+    if (!wk) {
+      wk = new Worker(URL.createObjectURL(new Blob([`(${work})()`], { type: "text/javascript" })));
+      wk.onmessage = async ({ data: { id, r } }) => {
+        const q = asked[id];
+        asked[id] = null;
+        if (!r) return;
+        if (Array.isArray(r)) return made.get(q.key) === q.o ? void (q.o.b = r) : r.forEach((b) => b.close());
+        const v = URL.createObjectURL(r), im = new Image();
+        im.src = v;
+        try {
+          await im.decode();
+          q.o.u = v;
+          q.o.keep = im; // 풀어 둔 그림을 붙잡고 있어야 바꿔 끼울 때 다시 풀지 않아요
+        } catch {}
+      };
+    }
+    const q = { id: asked.push({ key, o }) - 1, w, k: KIND[kind], cap: bmp ? 640 : 0, bmp };
+    if (!u.startsWith("data:")) wk.postMessage({ ...q, u: new URL(u, location.href).href });
+    else {
+      // 코드로 그린 선(SVG)은 화면 뒤에서 읽지 못해요. 여기서 한 번 그려서 넘겨요
+      const c = document.createElement("canvas");
+      c.width = Math.round(w * 3);
+      c.height = Math.round(e.offsetHeight * 3);
+      c.getContext("2d").drawImage(e, 0, 0, c.width, c.height);
+      createImageBitmap(c).then((m) => wk.postMessage({ ...q, m }, [m]), () => {});
+    }
+    return o;
+  }
+  const seen = (e) => (e.checkVisibility ? e.checkVisibility({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true }) : e.getClientRects().length > 0);
+  const pos = (n) => `${n & 1 ? 100 : 0}% ${n & 2 ? 100 : 0}%`;
+
+  // <img>: 그림 자리는 비우고, 네 장을 이은 그림을 바탕에 깔아 보이는 자리만 옮겨요
+  const EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  function img(e, kind, n) {
+    const b = e.bl_, u = e.getAttribute("src");
+    if (!u || !seen(e)) return;
+    if (u === EMPTY) return void (b && (e.style.backgroundPosition = pos(n)));
+    if (b) (e.bl_ = null), (e.style.background = e.style.aspectRatio = ""); // 화면 코드가 다른 그림으로 바꿨어요
+    if (!e.complete || !e.naturalWidth || !e.offsetWidth) return;
+    const w = e.offsetWidth;
+    if (Math.abs((w * e.naturalHeight) / e.naturalWidth - e.offsetHeight) > 1.5) return; // 늘려 쓰는 그림은 그대로 둬요
+    const o = ask(u, w, kind, false, e);
+    if (!o.u) return;
+    e.bl_ = o;
+    e.style.aspectRatio = `${e.naturalWidth}/${e.naturalHeight}`;
+    e.style.background = `url(${o.u}) ${pos(n)}/200% 200% no-repeat`;
+    e.src = EMPTY;
+  }
+  // 바탕에 깐 그림(카드)
+  function bg(e, kind, n) {
+    if (!seen(e)) return;
+    if (e.bl_) return void (e.style.backgroundPosition = pos(n));
+    const m = /url\(["']?(blob:[^"')]+)/.exec(e.style.background || e.style.backgroundImage);
+    const o = m && e.offsetWidth && ask(m[1], e.offsetWidth, kind);
+    if (!o?.u) return;
+    e.bl_ = o;
+    e.style.background = `url(${o.u}) ${pos(n)}/200% 200% no-repeat`;
+  }
+  // SVG 안의 <image>: 작은 창을 하나 만들고 그 안에서 옮겨요
+  function svg(e, kind, n) {
+    const im = e.bi_ || (e.bi_ = e.querySelector("image")), [w, h] = e.bw_ || (e.bw_ = [+im.getAttribute("width"), +im.getAttribute("height")]);
+    const at = () => (im.setAttribute("x", n & 1 ? -w : 0), im.setAttribute("y", n & 2 ? -h : 0));
+    if (e.bl_) return at();
+    const vb = e.viewBox.baseVal, px = Math.round((e.getBoundingClientRect().width / vb.width) * w);
+    const o = px && ask(im.getAttribute("href"), px, kind);
+    if (!o?.u) return;
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [k, v] of Object.entries({ x: im.getAttribute("x") || 0, y: im.getAttribute("y") || 0, width: w, height: h, viewBox: `0 0 ${w} ${h}` })) s.setAttribute(k, v);
+    s.style.overflow = "hidden";
+    im.replaceWith(s);
+    s.append(im);
+    at();
+    im.setAttribute("width", w * 2);
+    im.setAttribute("height", h * 2);
+    im.setAttribute("preserveAspectRatio", "none");
+    im.setAttribute("href", o.u);
+    e.bl_ = o;
+  }
+  // 캔버스에 그리는 행성: 부품 그림마다 지금 차례의 것을 돌려줘요. 행성을 그리는 동안(on)만이에요
+  const api = {
+    on: false,
+    n: 0,
+    img,
+    bg,
+    svg,
+    part(i, w) {
+      if (!api.on || !i.getAttribute) return null;
+      const u = i.getAttribute("src");
+      return (u && ask(u, w, "b", true).b?.[api.n % 4]) || null;
+    },
+    // 행성이 사라지면 자리를 비워요
+    free() {
+      for (const [k, o] of made)
+        if (k[1] === "*") {
+          made.delete(k);
+          o.b?.forEach((b) => b.close());
+        }
+    },
+  };
+  return api;
+})();
 </script><meta name="color-scheme" content="only light"><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}html:not(.on_) body{opacity:0}#ev{width:180px;height:144px}#ev>*{position:absolute;left:0;width:180px;opacity:0}#ev .es,#ev .ex{top:16px}#ev .eo{top:-52px;transform-origin:50% 100%}#ev .ed{top:14px;overflow:visible}#ev .ep{left:34px;top:8px;width:112px;height:112px}
 #ev.i_me .es,#ev.i_old .es,#ev.i_used .es,#ev.i_no .ed,#ev.i_fr .ep{opacity:1}
 #ev.i_used .es{animation:e3h .01s 1.02s linear both}#ev.i_used .eo{animation:e3o .3s 1.02s cubic-bezier(.3,1.5,.5,1) both}@keyframes e3h{from{opacity:1}to{opacity:0}}@keyframes e3o{0%{opacity:0;transform:scaleY(.72)}4%{opacity:1}100%{opacity:1;transform:none}}
@@ -211,7 +456,7 @@ function tick(d){T+=d*TS;for(let i=0;i<TM.length;i++)if(TM[i].t<=T+1e-9){const q
 
 // ── 자료
 const A=window.A,D0=window.D0,PNM=['두꺼운 고리','얇은 고리 둘','달','도는 별','구름','더듬이','새싹','구슬 고리'];
-const U={st:700,n:1,ph:[8],seed:6,topic:'산책길',mo:D0.months,last:'0_0',phase:'up',inst:0,gift:2,got:1,gw:1,tx:['바다 옆으로 걸었어요'],used:[3],gdone:0,own:new Set(['fr0','bb0','pf_k','hd_rib']),wear:{hd:'',sc:'blue',fr:'0',bb:'0',yd:'',pf:'k',rg:'ws'},nick:'달토끼'};
+const U={st:700,n:1,ph:[8],seed:6,topic:'산책길',mo:D0.months,last:'0_0',phase:'up',inst:0,gift:2,got:1,gw:1,tx:['바다 옆으로 걸었어요'],used:[3],gdone:0,own:new Set(['fr0','bb0','pf_k','hd_rib']),wear:{hd:'hd_scf',sc:'blue',fr:'0',bb:'0',yd:'',pf:'k',rg:'ws'},nick:'달토끼'};
 let G={},view='home',sel=null,from='home',busy=0;
 const HG=['c1','c2','h1','h2','h3','sl0','sl1','sl2','p0','p1','p2','plus'],TABS=['home','tbl','yard','fr','set'];
 // 기준점
@@ -336,7 +581,7 @@ const PF={k:{n:'키토',a:'토끼'},m:{n:'마스',a:'생쥐'},c:{n:'키티',a:'�
 const AOF={m:{f:{hd_snt:[78,-20,.788,11]},q:{hd_snt:[70,-14,.8,11]}},c:{f:{hd_snt:[78,-12,.754,11]},q:{hd_snt:[70,-6,.77,11]}}},acP=(p,hd,v)=>(ACC[v][hd]||[]).map(a=>{const o=AOF[p]?.[v]?.[hd];return o?[a[0],a[1]+o[0],a[2]+o[1],a[3]*(o[2]||1),a[4]+(o[3]||0)]:a});
 const accI=(hd,p='k')=>acP(p,hd,'q').map(a=>`<img src="${A['t_'+a[0]]}" alt="" style="left:${a[1]+(hd=='hd_gl'?8:0)}px;top:${a[2]+(hd=='hd_gl'?13:0)}px;width:${a[3]}px;transform:translate(-50%,-50%) rotate(${a[4]}deg)">`).join('');
 const BGP={k:'ws',m:'bg_m',c:'bg_c'};window.BGP_=p=>A[BGP[p]||'ws'];window.accI_=(...a)=>accI(...a);
-function face(p,w,z,hd='',c=''){const F=parent.P3?.fc,cp=F?.cp[p];if(!PF[p])p='k';return `<span class="av ${c}" style="width:${z}px;height:${z}px"><i class="ai" style="transform:scale(${z/100})"><img class="w0" src="${A[BGP[p]]}" alt=""><img class="w0" src="${A.wr}" alt=""><i class="cl"${cp?` style="clip-path:path('${cp}')"`:''}><img class="hdi" src="${F?p=='k'&&hd=='hd_snt'?F.kh:F[p]:A.kf}" alt=""></i>${hd?`<i class="af">${accI(hd,p)}</i>`:''}<img class="w0 w1" src="${A.wr}" alt=""></i></span>`}
+function face(p,w,z,hd='',c=''){const F=parent.P3?.fc,cp=F?.cp[p];if(!PF[p])p='k';return `<span class="av ${c}" style="width:${z}px;height:${z}px"><i class="ai" style="transform:scale(${z/100})"><img class="w0" src="${A[BGP[p]]}" alt=""><img class="w0" src="${A.wr}" alt=""><i class="cl"${cp?` style="clip-path:path('${cp}')"`:''}><img class="hdi" src="${F?p=='k'&&hd=='hd_snt'?F.kh:F[hd=='hd_scf'?p:p+'0']:A.kf}" alt=""></i>${hd?`<i class="af">${accI(hd,p)}</i>`:''}<img class="w0 w1" src="${A.wr}" alt=""></i></span>`}
 const meF=(z,w=U.wear)=>face(w.pf,w.rg,z,w.hd);
 const Q=(s,r=document)=>r.querySelector(s),QA=(s,r=document)=>[...r.querySelectorAll(s)];
 // 시트: 휴대폰은 아래에서, 태블릿(700부터)과 PC는 가운데 카드로
@@ -386,7 +631,7 @@ const click=(id,f)=>$(id).addEventListener('click',f);
 click('dim',()=>closeSheet());addEventListener('keydown',e=>{if(e.key=='Escape')closeSheet()});
 
 // ── 별마당: 위에서 바로 입어 보고, 아래에서 골라요
-const IT=[['hd_rib','hd','분홍 리본',100,'t_rib'],['hd_flw','hd','하얀 꽃',100,'t_flw'],['hd_spt','hd','새싹',100,'t_spt'],['hd_gl','hd','동그란 안경',200,'t_gl0'],['hd_ber','hd','민트 베레모',200,'t_ber'],['hd_crw','hd','작은 왕관',400,'t_crw'],
+const IT=[['hd_scf','hd','별 목도리',0,'si_blue'],['hd_rib','hd','분홍 리본',100,'t_rib'],['hd_flw','hd','하얀 꽃',100,'t_flw'],['hd_spt','hd','새싹',100,'t_spt'],['hd_gl','hd','동그란 안경',200,'t_gl0'],['hd_ber','hd','민트 베레모',200,'t_ber'],['hd_crw','hd','작은 왕관',400,'t_crw'],
  ['pf_k','pf','키토',0],['pf_m','pf','마스',400],['pf_c','pf','키티',400]].map(([id,c,n,p,im])=>({id,c,n,p,im}));
 const CT=[['hd','액세서리'],['pf','프로필'],['sn','준비 중']],GIFT={n:'2월의 선물',a:'t_blh',t:'하트 풍선',id:'yd_blh',past:[['1월','t_snm','눈사람','yd_snm']]};
 const YD={yd_pot:['t_pot',150,190,.5],yd_mbx:['t_mbx',160,190,.52],yd_tnt:['t_tnt',200,170,.62],yd_snm:['t_snm',170,210,.5],yd_blh:['t_blh',150,230,.5]};
@@ -430,7 +675,7 @@ function openGift(){if(busy)return;busy=1;const g1=Q('#gx .g1'),gi=Q('#gx .gi'),
 if(!IT.find(q=>q.id=='yd_snm')){IT.push({id:'yd_snm',c:'yd',n:'눈사람',p:0,im:'t_snm'});U.own.add('yd_snm')}
 
 // ── 친구: 얼굴을 누르면 시트, 마지막 칸이 초대
-let FL=[["보리","k","","hd_flw"],["여름비","m","","hd_gl"],["밤톨","c","",""],["모과","k","","hd_ber"],["가을하늘","m","","hd_spt"]],INV=[];const FL0=FL.slice();
+let FL=[["보리","k","","hd_flw"],["여름비","m","","hd_gl"],["밤톨","c","","hd_scf"],["모과","k","","hd_ber"],["가을하늘","m","","hd_spt"]],INV=[];const FL0=FL.slice();
 def('v_fr',{o:0});
 const chunk=(id,ti,h)=>`<div class="col"><h1>${ti}</h1>${h}</div>`;
 
@@ -995,7 +1240,7 @@ const PLX=(()=>{const{sin,cos,PI,abs,min,max,exp,hypot:hyp}=Math,TAU=PI*2,D2=PI/
  let I=null,K=null;const RX=[56,50,55,53,63,50,53,50,65,60,68,80,56,58,50,53,52,54,42,58,63,43,47,50],RY=[57,49,54,54,52,50,53,50,50,55,42,45,56,55,55,49,50,53,41,48,51,42,46,50],CY=[104,104,104,104,104,112,114,104,106,104,104,106,104,104,110,118,116,105,86,104,104,104,104,106],TL=Array(24).fill(2.4),SP=[14,15,14,14,12,14,14,16,12,12,13,12,11,10,14,12,12,9,13,12,14,12,14,12],SPX=Array(24).fill(0);
  const load=async(P,B,N)=>{const im=async u=>{if(!u)return null;const i=new Image;i.src=u;await i.decode();return i},al=a=>Array.isArray(a)?Promise.all(a.map(al)):im(a);const o={base:[],surf:[],top:[],path:[],k:{},_:{}},C=N||{B:{},K:{}},PT_={0:['mk0'],3:['star'],4:['cl'],5:['stk','ast','mk5'],6:['stm','lf'],7:['b']},part=k=>o._[k]||=al(P[k]).then(v=>o[k]=v),old=()=>o._.old||=Promise.all([part('rg'),part('moon')]).then(()=>o.k0={rg:o.rg.map(a=>a.map(b=>b[0])),moon:o.moon[0]}),tone=c=>o._['k'+c]||=Promise.all([al(C.K[c]?.rg||[]),im(C.K[c]?.moon)]).then(([rg,moon])=>o.k[c]={rg,moon});PLX.need=i=>o._['p'+i]||=(async()=>{const b=i<8?B[i]:C.B[i];if(!b)return;const m=i<8?i:(i-8)%8,[base,surf,top]=await Promise.all([im(b.base),im(b.surf),i<8?al(P.top[i]):im(b.top),i<8?old():tone(i-8>>3),...(PT_[m]||[]).map(part)]);o.surf[i]=surf;o.top[i]=top;o.path[i]=new Path2D(b.path);o.base[i]=base})().catch(()=>{delete o._['p'+i]});I=o};
  // 작은 자리에서는 줄인 그림을 써서 가볍게 한다
- let z=1;const CA=new Map;const im=(i,w,h)=>{const m=z*w,q=m>i.width*.7?0:m>i.width*.34?2:4;if(!q)return i;let c=CA.get(i);if(!c)CA.set(i,c={});if(!c[q]){const a=document.createElement('canvas');a.width=Math.ceil(i.width/q);a.height=Math.ceil(i.height/q);const x=a.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,a.width,a.height);c[q]=a}return c[q]};
+ let z=1;const CA=new Map;const im=(i,w,h)=>{const v=BOIL.part(i,w);if(v)return v;const m=z*w,q=m>i.width*.7?0:m>i.width*.34?2:4;if(!q)return i;let c=CA.get(i);if(!c)CA.set(i,c={});if(!c[q]){const a=document.createElement('canvas');a.width=Math.ceil(i.width/q);a.height=Math.ceil(i.height/q);const x=a.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,a.width,a.height);c[q]=a}return c[q]};
  const spr=(x,i,w,h,px,py,r=0,sx=1,sy=sx)=>{x.save();x.translate(px,py);x.rotate(r*D2);x.scale(sx,sy);x.drawImage(im(i,w,h),-w/2,-h/2,w,h);x.restore()};
  // 고리: 두께가 살짝 달라지며 기우뚱한다. bend: 줄기의 밑은 두고 끝만 B만큼 옮긴다
  const ring=(x,i,b,dr,ky)=>{x.save();x.translate(100,104);x.rotate((b+dr)*D2);x.scale(1,ky);x.rotate(-b*D2);x.drawImage(im(i,200,200),-100,-104,200,200);x.restore()};
@@ -1029,7 +1274,7 @@ const PLX=(()=>{const{sin,cos,PI,abs,min,max,exp,hypot:hyp}=Math,TAU=PI*2,D2=PI/
 const XPL=(()=>{const{sin,cos,PI,min,max,asin,abs}=Math,TAU=PI*2,D2=PI/180,TW=260;let I=null,z=1,tt=0;const CA=new Map,TC=new Map;
  const load=async d=>{const im=async u=>{const i=new Image;i.src=u;await i.decode();return i},al=v=>Array.isArray(v)?Promise.all(v.map(al)):im(v),S={};for(const k in d.S)S[k]=await al(d.S[k]);const fl=q=>{const c=document.createElement('canvas');c.width=q[0].width;c.height=q[0].height;const x=c.getContext('2d');for(const i of q)x.drawImage(i,0,0);return c};S.lfF=S.lf.map(fl);S.berF=fl(S.ber);S.puffF=fl(S.puff);const B=await Promise.all(d.B.map(async b=>{const o={...b,p:new Path2D(b.path)};for(const k of['base','top','surf','far','near'])if(b[k])o[k]=await im(b[k]);return o}));I={S,B}};
  const half=(i,q)=>{const a=document.createElement('canvas');a.width=Math.ceil(i.width/q);a.height=Math.ceil(i.height/q);const x=a.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(i,0,0,a.width,a.height);return a};
- const im=(i,w)=>{const m=z*w,q=m>i.width*.7?0:m>i.width*.34?2:m>i.width*.17?4:8;if(!q)return i;let c=CA.get(i);if(!c)CA.set(i,c={});return c[q]||=half(i,q)};
+ const im=(i,w)=>{const v=BOIL.part(i,w);if(v)return v;const m=z*w,q=m>i.width*.7?0:m>i.width*.34?2:m>i.width*.17?4:8;if(!q)return i;let c=CA.get(i);if(!c)CA.set(i,c={});return c[q]||=half(i,q)};
  const spr=(x,i,w,h,px,py,r=0,sx=1,sy=sx)=>{x.save();x.translate(px,py);if(r)x.rotate(r*D2);x.scale(sx,sy);x.drawImage(im(i,w),-w/2,-h/2,w,h);x.restore()};
  const all=(x,i)=>x.drawImage(im(i,200),0,0,200,200);
  // 겉면 그림의 끝을 조금 이어 붙여 두면 세로 띠가 끝을 넘어가도 끊기지 않아요
@@ -1107,7 +1352,7 @@ const GG=()=>GR.z.map(([q],j)=>[q,'gr'+j]);
 const LN={fps:window.START?.lf||4,m:window.START?.la||1,N:4,z:[['a',2.3,.02,.2],['b',1.5,.026,.16],['c',1.5,.026,.16,.06]]};{const d=document.createElement('div');
  d.innerHTML='<svg width="0" height="0" style="position:absolute">'+LN.z.map(([n,s,f,g,c])=>[...Array(LN.N)].map((_,i)=>`<filter id="ln${n}${i}" x="-2%" y="-2%" width="104%" height="104%" color-interpolation-filters="sRGB"><feTurbulence type="fractalNoise" baseFrequency="${f}" numOctaves="1" seed="${3+i*17}" result="w"/><feDisplacementMap in="SourceGraphic" in2="w" scale="${(s*LN.m).toFixed(2)}" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency=".3 .22" numOctaves="2" seed="${41+i*9}" result="t"/><feColorMatrix in="t" values="0 0 0 0 .56 0 0 0 0 .7 0 0 0 0 .9 ${3.2} 0 0 0 -1.35" result="k"/><feColorMatrix in="d" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 -2.2 -2.2 2.7 0" result="q"/><feComposite in="k" in2="q" operator="in" result="kq"/><feComposite in="d" in2="kq" operator="arithmetic" k2="1" k3="${g}" result="o"/>${c?`<feTurbulence type="fractalNoise" baseFrequency=".34 .2" numOctaves="2" seed="${5+i*11}"/><feColorMatrix values="2 0 0 0 -.7 2 0 0 0 -.7 2 0 0 0 -.7 0 0 0 0 1"/><feComposite in="o" operator="arithmetic" k1="${c}" k2="1"/>`:''}<feComposite operator="in" in2="d"/></filter>`).join('')).join('')+'</svg>';document.body.append(d)}
 const LL=()=>[['#hln','lna'],['#c1','lna'],['#bkf','lna'],['#p0 .g','lna'],['#sl0>img','lna'],['#q0 .g','lna'],['#kp','lnb'],['#pl canvas','lnb'],['#sdi','lnc']];
-const NOF=new Set;const boil=()=>{const f=BO==5?LN.fps:BO==3?GR.fps:BL.fps,n=Math.floor(T*f);if(n!==BL.n||BL.m!==BO){BL.n=n;BL.m=BO;const N_=BO==5?LN.N:3,L=RD||!BO?[]:BO==5?LL():BO==3?GG():[...BG1(),['#bl','m']].map(([q,z])=>[q,'bo'+z]),now=new Set;for(const[q,z]of L)document.querySelectorAll(q).forEach((e,j)=>{now.add(e);e.style.filter=`url(#${z}${(n+j)%N_})`});for(const e of NOF)if(!now.has(e))e.style.filter='';NOF.clear();now.forEach(e=>NOF.add(e))}};
+const NOF=new Set;const boil=()=>{const f=BO==5?LN.fps:BO==3?GR.fps:BL.fps,n=Math.floor(T*f);if(n!==BL.n||BL.m!==BO){BL.n=n;BL.m=BO;const N_=BO==5?LN.N:3,L=RD||!BO?[]:BO==5?LL():BO==3?GG():[...BG1(),['#bl','m']].map(([q,z])=>[q,'bo'+z]),now=new Set;for(const[q,z]of L)document.querySelectorAll(q).forEach((e,j)=>{now.add(e);const B=BOIL,k=z[2],m=n+j;B.n=n;if(BO!=5)return;if(q=='#kp'||q=='#sdi')for(const i of e.querySelectorAll('img'))B.img(i,k,m);else if(e.localName=='img')B.img(e,k,m);else if(e.localName!='canvas')B.bg(e,k,m)});if(PI<0||E.pl.o<.004)BOIL.free()}};
 // ── 손그림에 어울리는 다른 움직임: 뛰었다 내려앉으면 발밑에 먼지, 고른 메뉴는 크레파스로 쓱쓱 칠해요 (START.mv=0이면 끔)
 let MVq=window.START?.mv??1;const puf=el_('puf','<svg width="120" height="44" viewBox="-60 -30 120 44" fill="#fff" stroke="#2A294F" stroke-width="3" stroke-linejoin="round" style="overflow:visible">'+'<path d="M-9 5C-13 5-14-1-10-3C-10-9-2-11 1-7C5-11 12-7 10-2C14 0 12 5 8 5Z"/>'.repeat(4)+'</svg>');def('puf',{an:'translate(-60px,-30px)',o:0});puf.style.pointerEvents='none';$('kt').before(puf);let PFT=-9,JYP=0;const PFP=[[-1,25,-2,.86],[-1,40,-8,.56],[1,25,-2,.86],[1,40,-8,.56]];
 let BLU=1,BLK=0;{const t0=tab;tab=function(j){if(MVq&&!RD&&!QK&&E.bl.o>.5){const x=tabX(j);if(Math.abs(tgt('bl',HZ()?'x':'y')-(HZ()?x.x:x.y))>.5){set('bl',x);BLU=0;const n=++BLK;ani(.36,u=>{if(n==BLK)BLU=u},'l')}}return t0(j)}}
@@ -1117,7 +1362,7 @@ HK.push(()=>{
  if(V2=='p'){const h=LM=='t'&&PH_>44?41+(PH_-41)*XP.u:PH_;if(XP.last!==h){XP.last=h;TX.style.height=(h-16)+'px';TX.style.overflow='hidden';pil.querySelector('.mr').style.opacity=1-Math.min(1,XP.u*2.5)}const p=E.p0,v=PV_*(FR.cur=='up'?0:1),dy=PWH[1]/2-12+(1-v)*18;E.pil.x=p.x-dy*S_(p.r*Math.PI/180)*p.s;E.pil.y=p.y+dy*p.s;pil.style.pointerEvents=LM=='t'&&PH_>44&&view=='home'&&PV_>.9&&!FR.cur?'auto':'none'}
  {const L=prs.querySelectorAll('p span'),N=L.length;L.forEach((s,i)=>s.style.opacity=cl(PRW*(N+2)-i,0,1).toFixed(2))}
  boil();swp();dust();const lv=PMq3&&PRD&&PI>=0;$('pl').classList.toggle('live',!!lv);PLV.style.display=lv?'':'none';
- if(lv&&E.pl.o>.004){const s=E.pl.s*(window.devicePixelRatio||1),w=Math.round(Math.min(900,300*s*1.02)/60+.5)*60;if(PLV.width!==w)PLV.width=PLV.height=w;PX.setTransform(w/300,0,0,w/300,0,0);PX.clearRect(0,0,300,300);PX.translate(50,50);PLX.draw(PX,PI,RD?0:T,{z:w/300});if(globalThis.GWHT>.004){PX.globalCompositeOperation='source-atop';PX.globalAlpha=GWHT;PX.fillStyle='#F7F8FA';PX.fillRect(-50,-50,300,300);PX.globalAlpha=1;PX.globalCompositeOperation='source-over'}}
+ if(lv&&E.pl.o>.004){const s=E.pl.s*(window.devicePixelRatio||1),w=Math.round(Math.min(900,300*s*1.02)/60+.5)*60;if(PLV.width!==w)PLV.width=PLV.height=w;PX.setTransform(w/300,0,0,w/300,0,0);PX.clearRect(0,0,300,300);PX.translate(50,50);BOIL.on=!RD&&BO==5;PLX.draw(PX,PI,RD?0:T,{z:w/300});BOIL.on=false;if(globalThis.GWHT>.004){PX.globalCompositeOperation='source-atop';PX.globalAlpha=GWHT;PX.fillStyle='#F7F8FA';PX.fillRect(-50,-50,300,300);PX.globalAlpha=1;PX.globalCompositeOperation='source-over'}}
  if(PMq3&&PRD&&(E.tb.o>.01)){tbl_();const H0=innerHeight,L=[...TB].filter(([q,b])=>b.im.isConnected);
   const dp=Math.min(2,devicePixelRatio||1);for(const[q,b]of L){const w=b.im.offsetWidth;if(!w)continue;if(b.w!==w){b.w=w;b.cv.width=b.cv.height=Math.round(w*1.5*dp);b.cv.style.cssText=`width:${w*1.5}px;height:${w*1.5}px;left:${b.im.offsetLeft-w*.25}px;top:${b.im.offsetTop-w*.25}px`}const r=b.im.getBoundingClientRect();if(r.bottom<-40||r.top>H0+40)continue;const x=b.cv.getContext('2d'),z=b.cv.width/300;x.setTransform(z,0,0,z,0,0);x.clearRect(0,0,300,300);x.translate(50,50);PLX.draw(x,b.p,RD?b.o:T+b.o,{z,tt:1})}}});
 Object.defineProperties(window.TWO,Object.getOwnPropertyDescriptors({mv:v=>{MVq=v},get pf(){return T-PFT},get blu(){return BLU},cheer,expand,pilH,bo:v=>{BO=v},bf:v=>{BL.fps=v},pm:v=>{PMq3=v},get pr(){return E.prs.o},get ph(){return PH_},get xp(){return XP.u},PLX}));
@@ -1259,12 +1504,12 @@ upOpen=()=>rdy('up',u0);upEdit=i=>rdy('up',()=>e0(i));openPl=function(...a){retu
 // ── 별마당에서 산 꾸미기를 인형에도 입혀요: 머리 장식은 머리를, 안경은 눈을 따라가고, 목도리는 색이 바뀌어요
 const EARK=(K,h)=>{if((K._p||'k')!='k')return;for(const n of['stem','flap'])if(K.e[n])K.e[n].style.visibility=h?'hidden':''};
 function DK(K,w=U.wear){const hd=w.hd||'',sc=w.sc||'blue',e=K.e;
- if(!K._on){K._on=1;const s0=K.set;K.set=o=>{const r=s0(o);if(K._gl){const q=K.cur,t=q.turn||0,a=Math.abs(t),sd=a>.45;K._gl[0].style.display=sd?'none':'';K._gl[1].style.display=sd?'':'none';K._gl[1].style.transform=`translate(-50%,-50%) scaleX(${t<0?-1:1}) rotate(${ACC.f.hd_gl[0][4]}deg)`;K._ac.style.transform=`translate(${(17.7*t+q.fx).toFixed(2)}px,${(-.9*a+q.fy).toFixed(2)}px)`}return r}}
+ if(!K._on){K._on=1;const s0=K.set;K.set=o=>{const r=s0({...o,scarf:K._hd=='hd_scf'?1:0});if(K._gl){const q=K.cur,t=q.turn||0,a=Math.abs(t),sd=a>.45;K._gl[0].style.display=sd?'none':'';K._gl[1].style.display=sd?'':'none';K._gl[1].style.transform=`translate(-50%,-50%) scaleX(${t<0?-1:1}) rotate(${ACC.f.hd_gl[0][4]}deg)`;K._ac.style.transform=`translate(${(17.7*t+q.fx).toFixed(2)}px,${(-.9*a+q.fy).toFixed(2)}px)`}return r}}
  if(K._sc!==sc){K._sc=sc;for(const n of['band','tail'])if(e[n])e[n].src=sc=='blue'?PUP.P[n][4]:A[`kp_${n}_${sc}`]}
- if(K._hd!==hd){K._hd=hd;EARK(K,hd=='hd_snt');K._ac?.remove();K._ac=K._gl=null;if(hd&&ACC.f[hd]){const d=K.hd.ownerDocument.createElement('div'),F_=acP(K._p||'k',hd,'f'),L=hd=='hd_gl'?[...F_,['gl1',...F_[0].slice(1)]]:F_;d.style.cssText='position:absolute;left:0;top:0;width:250px;height:250px;z-index:8;pointer-events:none';d.innerHTML=L.map(a=>`<img src="${A['t_'+a[0]]}" alt="" style="position:absolute;left:${a[1]/3.2}px;top:${a[2]/3.2}px;width:${a[3]/3.2}px;height:auto;max-width:none;transform:translate(-50%,-50%) rotate(${a[4]}deg)">`).join('');K.hd.append(d);K._ac=d;if(hd=='hd_gl')K._gl=[...d.children]}}return K}
+ if(K._hd!==hd){K._hd=hd;K.sg.style.visibility=K.sgT.style.visibility=hd=='hd_scf'?'visible':'hidden';EARK(K,hd=='hd_snt');K._ac?.remove();K._ac=K._gl=null;if(hd&&ACC.f[hd]){const d=K.hd.ownerDocument.createElement('div'),F_=acP(K._p||'k',hd,'f'),L=hd=='hd_gl'?[...F_,['gl1',...F_[0].slice(1)]]:F_;d.style.cssText='position:absolute;left:0;top:0;width:250px;height:250px;z-index:8;pointer-events:none';d.innerHTML=L.map(a=>`<img src="${A['t_'+a[0]]}" alt="" style="position:absolute;left:${a[1]/3.2}px;top:${a[2]/3.2}px;width:${a[3]/3.2}px;height:auto;max-width:none;transform:translate(-50%,-50%) rotate(${a[4]}deg)">`).join('');K.hd.append(d);K._ac=d;if(hd=='hd_gl')K._gl=[...d.children]}}return K}
 {const d0=dress;dress=function(r=document,w=U.wear){d0(r,w);if(r===document){const p=PF[w.pf]?w.pf:'k';if(r===document&&view!='yard')toAn(p);DK(KA(p)[1],w)}}}
 window.DK_=K=>{K._p=U.wear.pf||'k';return DK(K)};
-const FW_=window.FW_=n=>{const f=FL.find(f=>f[0]==n)||FL0.find(f=>f[0]==n)||['','k'];return{pf:f[1],hd:f[3]||''}},DKF_=window.DKF_=(K,n)=>{const w=FW_(n);K._p=w.pf;if(!K._sf){K._sf=1;const s=K.set;K.set=o=>s({...o,scarf:1})}return DK(K,{...U.wear,...w,sc:'blue'})};
+const FW_=window.FW_=n=>{const f=FL.find(f=>f[0]==n)||FL0.find(f=>f[0]==n)||['','k','','hd_scf'];return{pf:f[1],hd:f[3]||''}},DKF_=window.DKF_=(K,n)=>{const w=FW_(n);K._p=w.pf;return DK(K,{...U.wear,...w,sc:'blue'})};
 // 동그란 얼굴(창까지 160칸 가운데 100칸). z는 귀까지 넣은 상자의 크기
 const avB=(n,z)=>{const w=FW_(n);return`<span class="zav" style="width:${z}px;height:${z}px"><span style="position:absolute;left:${z*30/160}px;top:${z*50/160}px">${face(w.pf,0,z*100/160,w.hd)}</span></span>`};
 // ── 산타 모자 선물. 상자가 내려와 열리고, 모자가 날아와 머리에 얹혀요
@@ -1706,7 +1951,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#doc{--hy:clamp(44px,9.4vh,
 (() => {
   const P = parent.PRE_, D0_ = window.START?.d;
   // 안쪽에서 로그인 전(쓸 수 없는 초대장)일 때 쓰는 빈 자료
-  const NONE = { ts: Date.now(), nick: "", st: 0, own: [], wear: { hd: "", sc: "blue", fr: "0", bb: "0", yd: "", pf: "k", rg: "ws" }, fl: [], inv: [], no: { rm: 0, d: 5, t: 2 }, mo: [{ t: "12월", c: [] }], last: "", phase: "wait", topic: "", seed: 14, cur: { m: "12월", w: 1, t: "", p: 14, id: 0, at: 0 }, ph: null, nx: null, ms: [], gm: null, notices: [] };
+  const NONE = { ts: Date.now(), nick: "", st: 0, own: [], wear: { hd: "hd_scf", sc: "blue", fr: "0", bb: "0", yd: "", pf: "k", rg: "ws" }, fl: [], inv: [], no: { rm: 0, d: 5, t: 2 }, mo: [{ t: "12월", c: [] }], last: "", phase: "wait", topic: "", seed: 14, cur: { m: "12월", w: 1, t: "", p: 14, id: 0, at: 0 }, ph: null, nx: null, ms: [], gm: null, notices: [] };
   const PLAIN = "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="80" height="100"><path fill="#D3ECFB" d="M0 0h80v100H0z"/></svg>');
   // 프로필 동물: 키토, 마스(생쥐), 키티(치즈 고양이). 더하면 여기와 lib/so/items.ts에
   const RIG = { k: "kito", m: "mouse", c: "cheese" };
@@ -2482,7 +2727,7 @@ const seedL=()=>{return news_();const last=U.last,old=CE['0_1']?.t=='작은 것'
   if(old)for(const r of me_(old)?.r||[])L.push({k:r.c?'gl':'em',n:r.n,q:r.c,s:r.s,p:me_(old).src,g:old,w:'지난주'});
   if(CE['0_1'])L.push({k:'nt',n:'이용 약관',w:'지난주'})}
  return L};
-const who=q=>{const f=q.f||(FL.find(f=>f[0]==q.n)||FL0.find(f=>f[0]==q.n)||['','k','wy']).slice(1);return face(f[0],f[1],48,f[2])};
+const who=q=>{const f=q.f||(FL.find(f=>f[0]==q.n)||FL0.find(f=>f[0]==q.n)||['','k','wy','hd_scf']).slice(1);return face(f[0],f[1],48,f[2])};
 const say=q=>({fr:`<b>${q.n}</b> 님과 친구가 됐어요`,gl:`<b>${q.n}</b> 님이 글을 남겼어요`,em:`<b>${q.n}</b> 님이 이모지를 남겼어요`,an:`<b>${q.n}</b> 님이 답글을 남겼어요`,iv:`<b>${q.n}</b> 님이 초대했어요`,nt:`<b>${q.n}</b>이 3월 1일(월)부터 바뀌어요`})[q.k];
 const txt=h=>h.replace(/<[^>]+>/g,''),EN=['','좋아요','웃겨요','최고예요','놀라워요','뭉클해요'];
 const row=(q,i)=>{const t=say(q),b=q.k!='iv',lab=`${q.z?'새로 온 소식. ':''}${txt(t)}.${q.q?' '+q.q+'.':''}${q.s?' '+EN[q.s]+' 이모지.':''} ${q.w}`;

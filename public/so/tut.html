@@ -106,6 +106,251 @@
   addEventListener("online", back);
   document.addEventListener("visibilitychange", () => document.visibilityState === "visible" && back());
 })();
+</script><script>// 검은 선이 아주 조금 흔들리는 움직임(자글거리는 선)을 가볍게 돌려요. 홈, 첫 화면, 초대 화면에 들어가요(build.mjs).
+// 시안은 흔들릴 때마다 필터로 선을 처음부터 다시 그려요. 아이폰에서는 그때마다 화면이 0.3초씩 멈췄어요(12/25 금).
+// 여기서는 같은 계산을 화면 뒤에서 한 번만 해서 네 장을 두 줄로 이어 두고, 보이는 자리만 옮겨요.
+// 화면 뒤에서 그리지 못하는 오래된 휴대폰에서는 선이 가만히 있어요.
+window.BOIL = (() => {
+  // s 선이 움직이는 폭, f 움직임의 결, g 선 안의 크레파스 결, c 칠의 결(시안의 lna, lnb, lnc, ls와 같은 값)
+  const KIND = { a: { s: 2.3, f: 0.02, g: 0.2 }, b: { s: 1.5, f: 0.026, g: 0.16 }, c: { s: 1.5, f: 0.026, g: 0.16, c: 0.06 }, s: { s: 1.3, f: 0.05, g: 0 } };
+
+  // ── 화면 뒤에서 도는 부분
+  function work() {
+    const tables = new Map();
+    // SVG의 feTurbulence와 같은 계산
+    function table(seed) {
+      if (tables.has(seed)) return tables.get(seed);
+      let q = seed;
+      const next = () => ((q = 16807 * (q % 127773) - 2836 * ((q / 127773) | 0)) <= 0 && (q += 2147483647), q);
+      const L = new Int32Array(514), G = [0, 1, 2, 3].map(() => new Float64Array(1028));
+      for (const g of G)
+        for (let i = 0; i < 256; i++) {
+          const x = ((next() % 512) - 256) / 256, y = ((next() % 512) - 256) / 256, d = Math.hypot(x, y) || 1;
+          L[i] = i;
+          g[i * 2] = x / d;
+          g[i * 2 + 1] = y / d;
+        }
+      for (let i = 255; i; i--) {
+        const k = L[i], j = next() % 256;
+        L[i] = L[j];
+        L[j] = k;
+      }
+      for (let i = 0; i < 258; i++) {
+        L[256 + i] = L[i];
+        for (const g of G) (g[512 + i * 2] = g[i * 2]), (g[513 + i * 2] = g[i * 2 + 1]);
+      }
+      const o = { L, G };
+      tables.set(seed, o);
+      return o;
+    }
+    function noise({ L, G }, k, x, y) {
+      x += 4096;
+      y += 4096;
+      const X = Math.floor(x), Y = Math.floor(y), u = x - X, v = y - Y, a = X & 255, b = Y & 255, g = G[k];
+      const i = L[a], j = L[(a + 1) & 255], p = L[i + b] * 2, q = L[j + b] * 2, r = L[i + ((b + 1) & 255)] * 2, s = L[j + ((b + 1) & 255)] * 2;
+      const e = u * u * (3 - 2 * u), h = v * v * (3 - 2 * v);
+      const m = u * g[p] + v * g[p + 1], n = m + e * ((u - 1) * g[q] + v * g[q + 1] - m);
+      const c = u * g[r] + (v - 1) * g[r + 1], d = c + e * ((u - 1) * g[s] + (v - 1) * g[s + 1] - c);
+      return n + h * (d - n);
+    }
+    async function draw({ u, m, w, k, cap, bmp }) {
+      m ||= await createImageBitmap(await (await fetch(u)).blob());
+      // 이은 그림의 한 변이 4096을 넘으면 사파리가 줄여서 그려 선이 어긋나요
+      const W = Math.floor(Math.min(m.width, cap || 2048, (2048 * m.width) / m.height)), H = Math.round((m.height * W) / m.width), z = W / w; // z: 화면 1칸에 든 점의 수
+      const cv = new OffscreenCanvas(W, H), x = cv.getContext("2d", { willReadFrequently: true });
+      x.imageSmoothingQuality = "high";
+      x.drawImage(m, 0, 0, W, H);
+      m.close();
+      const S = x.getImageData(0, 0, W, H).data, N = W * H, R = Math.ceil(k.s * z * 0.5) + 1;
+      // 선 둘레만 골라요. 면은 그대로 둬요
+      const row = new Uint8Array(N), near = new Uint8Array(N), at = [];
+      let some = false;
+      for (let y = 0; y < H; y++)
+        for (let i = y * W, e = i + W, l = -1e9, f = i; i < e; i++) {
+          const o = i * 4;
+          if (S[o + 3] > 20 && S[o] + S[o + 1] + S[o + 2] < 313) {
+            for (f = Math.max(f, i - R, y * W); f <= i; f++) row[f] = 1;
+            l = i;
+            some = true;
+          } else if (i - l <= R) (row[i] = 1), (f = i + 1);
+        }
+      if (!some) return null;
+      for (let c = 0; c < W; c++)
+        for (let y = 0, l = -1e9, f = 0; y < H; y++) {
+          if (row[y * W + c]) {
+            for (f = Math.max(f, y - R, 0); f <= y; f++) near[f * W + c] = 1;
+            l = y;
+          } else if (y - l <= R) (near[y * W + c] = 1), (f = y + 1);
+        }
+      for (let i = 0; i < N; i++) if (near[i] || (k.c && S[i * 4 + 3])) at.push(i);
+      const out = new Uint8ClampedArray(S.length), all = bmp ? [] : new OffscreenCanvas(W * 2, H * 2), ax = bmp ? null : all.getContext("2d");
+      const d = k.s * z;
+      for (let n = 0; n < 4; n++) {
+        const tw = table(3 + n * 17), tt = table(41 + n * 9), tc = table(5 + n * 11);
+        out.set(S);
+        for (const i of at) {
+          const px = i % W, py = (i / W) | 0, X = px / z, Y = py / z, o = i * 4;
+          let r, g, b, a;
+          if (near[i]) {
+            // 가장 가까운 점을 그대로 가져와요. 섞으면 크레파스 결이 뭉개져요
+            const sx = Math.min(W - 1, Math.max(0, Math.round(px + (d * noise(tw, 0, X * k.f, Y * k.f)) / 2))), sy = Math.min(H - 1, Math.max(0, Math.round(py + (d * noise(tw, 1, X * k.f, Y * k.f)) / 2)));
+            const p = (sy * W + sx) * 4;
+            a = S[p + 3];
+            if (!a) {
+              out[o + 3] = 0;
+              continue;
+            }
+            r = S[p];
+            g = S[p + 1];
+            b = S[p + 2];
+            const q_ = Math.min(1, 2.7 - (2.2 * (r + g + b)) / 255);
+            if (k.g && q_ > 0) {
+              const t = 0.5 + (noise(tt, 0, X * 0.3, Y * 0.22) + noise(tt, 0, X * 0.6, Y * 0.44) / 2) / 2, e = k.g * q_ * Math.min(1, Math.max(0, 3.2 * t - 1.35)) * 255;
+              r += 0.56 * e;
+              g += 0.7 * e;
+              b += 0.9 * e;
+            }
+          } else (r = S[o]), (g = S[o + 1]), (b = S[o + 2]), (a = S[o + 3]);
+          if (k.c) {
+            const t = 0.5 + (noise(tc, 0, X * 0.34, Y * 0.2) + noise(tc, 0, X * 0.68, Y * 0.4) / 2) / 2, e = 1 + k.c * Math.min(1, Math.max(0, 2 * t - 0.7));
+            r *= e;
+            g *= e;
+            b *= e;
+          }
+          out[o] = r;
+          out[o + 1] = g;
+          out[o + 2] = b;
+          out[o + 3] = a;
+        }
+        const id = new ImageData(out, W, H);
+        if (bmp) all.push(await createImageBitmap(id));
+        else ax.putImageData(id, (n & 1) * W, (n >> 1) * H);
+      }
+      return bmp ? all : all.convertToBlob({ type: "image/png" });
+    }
+    let line = Promise.resolve();
+    onmessage = ({ data }) => {
+      line = line.then(async () => {
+        let r = null;
+        try {
+          r = await draw(data);
+        } catch {}
+        postMessage({ id: data.id, r }, Array.isArray(r) ? r : []);
+      });
+    };
+  }
+
+  // ── 화면 쪽
+  const made = new Map(), asked = [];
+  let wk = null;
+  const can = typeof OffscreenCanvas !== "undefined" && typeof Worker !== "undefined" && typeof createImageBitmap !== "undefined";
+  function ask(u, w, kind, bmp, e) {
+    const key = `${kind}${bmp ? "*" : ""}${w} ${u}`;
+    let o = made.get(key);
+    if (o) return o;
+    made.set(key, (o = {}));
+    if (!can) return o;
+    if (!wk) {
+      wk = new Worker(URL.createObjectURL(new Blob([`(${work})()`], { type: "text/javascript" })));
+      wk.onmessage = async ({ data: { id, r } }) => {
+        const q = asked[id];
+        asked[id] = null;
+        if (!r) return;
+        if (Array.isArray(r)) return made.get(q.key) === q.o ? void (q.o.b = r) : r.forEach((b) => b.close());
+        const v = URL.createObjectURL(r), im = new Image();
+        im.src = v;
+        try {
+          await im.decode();
+          q.o.u = v;
+          q.o.keep = im; // 풀어 둔 그림을 붙잡고 있어야 바꿔 끼울 때 다시 풀지 않아요
+        } catch {}
+      };
+    }
+    const q = { id: asked.push({ key, o }) - 1, w, k: KIND[kind], cap: bmp ? 640 : 0, bmp };
+    if (!u.startsWith("data:")) wk.postMessage({ ...q, u: new URL(u, location.href).href });
+    else {
+      // 코드로 그린 선(SVG)은 화면 뒤에서 읽지 못해요. 여기서 한 번 그려서 넘겨요
+      const c = document.createElement("canvas");
+      c.width = Math.round(w * 3);
+      c.height = Math.round(e.offsetHeight * 3);
+      c.getContext("2d").drawImage(e, 0, 0, c.width, c.height);
+      createImageBitmap(c).then((m) => wk.postMessage({ ...q, m }, [m]), () => {});
+    }
+    return o;
+  }
+  const seen = (e) => (e.checkVisibility ? e.checkVisibility({ opacityProperty: true, visibilityProperty: true, checkOpacity: true, checkVisibilityCSS: true }) : e.getClientRects().length > 0);
+  const pos = (n) => `${n & 1 ? 100 : 0}% ${n & 2 ? 100 : 0}%`;
+
+  // <img>: 그림 자리는 비우고, 네 장을 이은 그림을 바탕에 깔아 보이는 자리만 옮겨요
+  const EMPTY = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+  function img(e, kind, n) {
+    const b = e.bl_, u = e.getAttribute("src");
+    if (!u || !seen(e)) return;
+    if (u === EMPTY) return void (b && (e.style.backgroundPosition = pos(n)));
+    if (b) (e.bl_ = null), (e.style.background = e.style.aspectRatio = ""); // 화면 코드가 다른 그림으로 바꿨어요
+    if (!e.complete || !e.naturalWidth || !e.offsetWidth) return;
+    const w = e.offsetWidth;
+    if (Math.abs((w * e.naturalHeight) / e.naturalWidth - e.offsetHeight) > 1.5) return; // 늘려 쓰는 그림은 그대로 둬요
+    const o = ask(u, w, kind, false, e);
+    if (!o.u) return;
+    e.bl_ = o;
+    e.style.aspectRatio = `${e.naturalWidth}/${e.naturalHeight}`;
+    e.style.background = `url(${o.u}) ${pos(n)}/200% 200% no-repeat`;
+    e.src = EMPTY;
+  }
+  // 바탕에 깐 그림(카드)
+  function bg(e, kind, n) {
+    if (!seen(e)) return;
+    if (e.bl_) return void (e.style.backgroundPosition = pos(n));
+    const m = /url\(["']?(blob:[^"')]+)/.exec(e.style.background || e.style.backgroundImage);
+    const o = m && e.offsetWidth && ask(m[1], e.offsetWidth, kind);
+    if (!o?.u) return;
+    e.bl_ = o;
+    e.style.background = `url(${o.u}) ${pos(n)}/200% 200% no-repeat`;
+  }
+  // SVG 안의 <image>: 작은 창을 하나 만들고 그 안에서 옮겨요
+  function svg(e, kind, n) {
+    const im = e.bi_ || (e.bi_ = e.querySelector("image")), [w, h] = e.bw_ || (e.bw_ = [+im.getAttribute("width"), +im.getAttribute("height")]);
+    const at = () => (im.setAttribute("x", n & 1 ? -w : 0), im.setAttribute("y", n & 2 ? -h : 0));
+    if (e.bl_) return at();
+    const vb = e.viewBox.baseVal, px = Math.round((e.getBoundingClientRect().width / vb.width) * w);
+    const o = px && ask(im.getAttribute("href"), px, kind);
+    if (!o?.u) return;
+    const s = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [k, v] of Object.entries({ x: im.getAttribute("x") || 0, y: im.getAttribute("y") || 0, width: w, height: h, viewBox: `0 0 ${w} ${h}` })) s.setAttribute(k, v);
+    s.style.overflow = "hidden";
+    im.replaceWith(s);
+    s.append(im);
+    at();
+    im.setAttribute("width", w * 2);
+    im.setAttribute("height", h * 2);
+    im.setAttribute("preserveAspectRatio", "none");
+    im.setAttribute("href", o.u);
+    e.bl_ = o;
+  }
+  // 캔버스에 그리는 행성: 부품 그림마다 지금 차례의 것을 돌려줘요. 행성을 그리는 동안(on)만이에요
+  const api = {
+    on: false,
+    n: 0,
+    img,
+    bg,
+    svg,
+    part(i, w) {
+      if (!api.on || !i.getAttribute) return null;
+      const u = i.getAttribute("src");
+      return (u && ask(u, w, "b", true).b?.[api.n % 4]) || null;
+    },
+    // 행성이 사라지면 자리를 비워요
+    free() {
+      for (const [k, o] of made)
+        if (k[1] === "*") {
+          made.delete(k);
+          o.b?.forEach((b) => b.close());
+        }
+    },
+  };
+  return api;
+})();
 </script><meta name="color-scheme" content="only light"><style>html{-webkit-text-size-adjust:100%;text-size-adjust:100%}</style><meta name="viewport" content="width=device-width,initial-scale=1"><title>소우주 튜토리얼 시안</title><style>@font-face{font-family:'Griun Popcorn';src:url('/font/438d803f8d69.woff2');font-weight:400;font-display:block;}*{margin:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{height:100%}body{background:#EAF5FD;overflow:hidden;font-family:"Griun Popcorn","Apple SD Gothic Neo",sans-serif;color:#2A294F;-webkit-user-select:none;user-select:none}
 #root{position:fixed;inset:0;overflow:hidden;overflow:clip}.a,.x{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,opacity}img{display:block;max-width:none}button{border:0;background:none;font:inherit;color:inherit;padding:0;cursor:pointer}
 .x{white-space:nowrap;text-align:center;line-height:round(1.25em,2px)}.big{font-size:round(34px*var(--k),2px);letter-spacing:-.01em}.mid{font-size:round(26px*var(--k),2px)}.sm{font-size:round(22px*var(--k),2px)}.top{font-size:round(44px*var(--k),2px);letter-spacing:-.02em}
@@ -137,7 +382,7 @@
 <div id="nt" class="a"><div id="ng"><img id="nb" src="/so/i/d6952a0311ba.webp" width="358" alt=""><img id="nf" src="/so/i/d6952a0311ba.webp" width="358" alt=""><img id="nq" src="/so/i/34a461b2873b.webp" width="358" alt=""><div id="ncb" class="cc" aria-hidden="true"><div><img class="f" src="/so/i/8d09a8bfdc61.webp" alt=""><img class="g" src="/so/i/0dafb1036e35.webp" width="196" alt=""></div></div><div id="nct" class="cc" aria-hidden="true"><div><img class="f" src="/so/i/8d09a8bfdc61.webp" alt=""><img class="g" src="/so/i/0dafb1036e35.webp" width="196" alt=""></div></div><i id="cr"></i><img id="hb" src="/so/i/d6952a0311ba.webp" width="358" alt=""></div></div><div id="pl" class="a"><img src="/so/i/ae83b688fe5c.webp" alt=""><img src="/so/i/42a261354789.webp" alt=""><i id="sf"></i><img src="/so/i/2d674a77033d.webp" alt=""></div>
 <img id="s0" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="s1" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="s2" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="s3" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="s4" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="s5" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="s6" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="s7" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="s8" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="s9" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="s10" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="tk" class="a" src="/so/i/98046a8f70e8.webp" width="80" alt=""><img id="tk2" class="a" src="/so/i/98046a8f70e8.webp" width="80" alt=""><div id="mz"><div id="m0" class="a mc"><img class="f" src="/so/i/8d09a8bfdc61.webp" alt=""><img class="g" src="/so/i/0dafb1036e35.webp" width="196" alt=""><div class="mk" id="mk0"><img alt=""></div></div><div id="m1" class="a mc"><img class="f" src="/so/i/bde61e631393.webp" alt=""><img class="g" src="/so/i/0dafb1036e35.webp" width="196" alt=""><div class="mk" id="mk1"><img alt=""></div></div><div id="m2" class="a mc"><img class="f" src="/so/i/811ca2e9c58f.webp" alt=""><img class="g" src="/so/i/0dafb1036e35.webp" width="196" alt=""><div class="mk" id="mk2"><img alt=""></div></div></div><div id="cp" class="x "></div><div class="fds"></div><div class="bb3"><span class="bw"></span><p></p></div><div id="rb" class="a" role="img" aria-label="키토"><img id="r0" src="/so/i/eafcf6b3f249.webp" alt=""><div id="r1"><img src="/so/i/83f0fd4d67c2.webp" alt=""><div id="qg"><img src="/so/i/b7d71e748237.webp" alt=""><img id="qf" src="/so/i/0742e7018d42.webp" alt=""></div><img src="/so/i/0210db59061b.webp" alt=""></div><img id="r2" src="/so/i/736e3f40c72a.webp" alt=""></div>
 <div id="sp1" class="a"><img src="/so/i/e813fbd77652.webp" width="334" alt=""><p id="w0">안녕하세요, <span class="hl">달토끼 님</span>!<br>저는 키토예요.</p><p id="w1">이 캄캄한 우주를 밝히려면<br>달토끼 님의 힘이 필요해요.</p></div><div id="sp2" class="a"><img src="/so/i/c2325d54e070.webp" width="300" alt=""><p id="w5">매주 주제에 맞는<br>사진을 올리면?</p></div><div id="sp3" class="a"><img src="/so/i/e813fbd77652.webp" width="334" alt=""><p id="w2">모두의 사진이 모여<br>일요일 밤 9시에</p><p id="w3">멋진 행성이 탄생해요!</p><p id="w9">올린 사진이 행성이 되면<br>스타도 100개 받아요!</p><p id="w4">이제 새로운 행성을<br>만들러 가 볼까요?</p></div>
-<div id="sp4" class="a"><span class="bw"></span><p id="w6">행성을 열면 다 같이 올린<br>사진을 볼 수 있어요.</p><p id="w7"><span id="w7a">마음에 드는 사진에<br>이모지를 남겨요.</span><span id="w7b">적고 싶으면 한마디도<br>덧붙일 수 있어요.</span></p><p id="w8"></p></div><div class="pg" role="img"></div><div id="q4" class="x sm q">연습 주제</div><div id="q5" class="x big q"><img src="/so/i/8797db866a31.webp" alt="산책길"></div>
+<div id="sp4" class="a"><span class="bw"></span><p id="w6">행성을 열면 다 같이 올린<br>사진을 볼 수 있어요.</p><p id="w7"><span id="w7a">마음에 드는 사진에<br>이모지를 남겨요.</span><span id="w7b">적고 싶으면 한마디도<br>덧붙일 수 있어요.</span></p><p id="w8"></p></div><div class="pg" role="img"></div><div id="q4" class="x sm q">연습 주제</div><div id="q5" class="x big q"><img src="/so/i/d358e9117993.webp" alt="산책길"></div>
 <button id="ph" class="a" aria-label="연습 사진"><img class="f" src="/so/i/11606bf97f1e.webp" alt=""><i id="phy"></i><img id="phg" class="g" src="/so/i/0dafb1036e35.webp" width="196" alt=""></button>
 <img id="k0" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="k1" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="k2" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="k3" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="k4" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="k5" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="k6" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="k7" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><img id="st" class="a" src="/so/i/ee05e4af92ba.webp" width="90" alt="" ><button id="btn" class="a"><img src="/so/i/cbd2713653d5.webp" alt=""><b id="b0">다음</b><b id="b1">사진 올리기</b><b id="b2">만들러 가기</b><b id="b3">행성 열기</b></button><form id="rx"><i id="hiB_" class="a"></i><i id="hiE_" class="a"></i><div id="bar" class="a"><img src="/so/i/b0eccd1ff80e.webp" width="284" alt=""><div id="bs"><img id="bsi" src="/so/i/3246e8f4caf5.webp" alt=""></div><div id="phd"><span id="pn"></span><span>&nbsp;님에게만 보이는 한마디</span></div><input id="inp" maxlength="40" enterkeyhint="send" autocomplete="off" aria-label="한마디 남기기"><div id="mw"><span id="mine"></span><button id="del" type="button" aria-label="한마디 지우기">지우기</button></div></div><button id="eb" type="button" class="a"><img src="/so/i/e9b2d18d1b7c.webp" alt=""><img id="ey" class="" src="/so/i/8ee45a7335c3.webp" width="66" alt=""><img id="ism" class="i" src="/so/i/ad17746aa6e4.webp" width="60" alt=""><img id="iup" class="i" src="/so/i/c19dc0059f25.webp" width="60" alt=""><img id="ix" class="i" src="/so/i/eeb3d95484ea.webp" width="60" alt=""><b id="inx" class="i">다음</b></button><img id="tray" class="a" src="/so/i/e496ba565a4c.webp" width="358" alt=""><img id="on" class="a" src="/so/i/030a518b27a7.webp" width="80" alt=""><button id="t1" type="button" class="a t" aria-label="좋아요"><img src="/so/i/ce798fedb963.webp" alt=""></button><button id="t2" type="button" class="a t" aria-label="웃겨요"><img src="/so/i/a289ce3488a1.webp" alt=""></button><button id="t3" type="button" class="a t" aria-label="최고예요"><img src="/so/i/63145bec8e9e.webp" alt=""></button><button id="t4" type="button" class="a t" aria-label="놀라워요"><img src="/so/i/138e66639635.webp" alt=""></button><button id="t5" type="button" class="a t" aria-label="뭉클해요"><img src="/so/i/699a3cd439b1.webp" alt=""></button><div id="fly" class="a"><img id="fli" alt=""></div><i id="e0" class="a d" style="background:#FFE28F"></i><i id="e1" class="a d" style="background:#FBB3D6"></i><i id="e2" class="a d" style="background:#A6CCF2"></i><i id="e3" class="a d" style="background:#FFE28F"></i><i id="e4" class="a d" style="background:#FBB3D6"></i><i id="e5" class="a d" style="background:#A6CCF2"></i><i id="e6" class="a d" style="background:#FFE28F"></i></form></div><script>window.KPT={"earR":[124,38,43,68,"/so/i/651522d6544c.webp"],"stem":[85,46,41,58,"/so/i/f736b823ce54.webp"],"flap":[74,46,41,38,"/so/i/a5e82fc37610.webp"],"head":[73,75,103,88,"/so/i/bb9367bd7f8d.webp"],"body":[90,141,69,68,"/so/i/5c597e45bc40.webp"],"footL":[92,186,35,26,"/so/i/53e920ad62e1.webp"],"footR":[123,186,34,26,"/so/i/1ba654fecdda.webp"],"eyeL":[95,115,22,22,"/so/i/e3d5cb1bcfe9.webp"],"eyeR":[134,115,21,22,"/so/i/e65ca3f27805.webp"],"ckL":[82,124,27,23,"/so/i/fe70c3a72076.webp"],"ckR":[142,124,26,23,"/so/i/ed00ffac8c4c.webp"],"mW":[112,131,26,13,"/so/i/0910b6accd9c.webp"],"eyeSL":[95,118,21,14,"/so/i/8d0b1221bd97.webp"],"eyeSR":[134,118,21,14,"/so/i/c76fbbcc3045.webp"],"eyeCL":[95,120,22,13,"/so/i/2f1cd46d8b97.webp"],"eyeCR":[133,120,22,13,"/so/i/ce37ddc99854.webp"],"eyeBL":[94,114,24,24,"/so/i/53b45a369f23.webp"],"eyeBR":[132,114,24,24,"/so/i/81d999fb1736.webp"],"eyeQL":[97,117,18,18,"/so/i/ce830b71056a.webp"],"eyeQR":[135,117,18,18,"/so/i/671d73f39c97.webp"],"eyeHL":[95,115,22,22,"/so/i/e8d0e4620291.webp"],"eyeHR":[133,115,22,22,"/so/i/c29200825804.webp"],"mO":[112,130,26,20,"/so/i/8d342be3d3c3.webp"],"mG":[112,130,26,20,"/so/i/520b887ec749.webp"],"mR":[115,127,20,21,"/so/i/30f1d722c030.webp"],"mV":[110,131,30,13,"/so/i/b64279b174a3.webp"],"mF":[115,132,20,11,"/so/i/47b792c7b034.webp"],"mS":[116,131,18,12,"/so/i/2d6513cfcec8.webp"],"brL":[95,105,20,15,"/so/i/5ac05751c40b.webp"],"brR":[135,105,20,15,"/so/i/647f548ef81e.webp"],"tail":[126,155,27,37,"/so/i/2506150eaaab.webp"],"band":[85,144,79,29,"/so/i/234455afba3d.webp"],"star":[125,144,31,31,"/so/i/52397fb988d7.webp"],"back":[74,159,37,38,"/so/i/edddbeb6f0af.webp"],"fur":"#ffffff","clip":[[98.2,92.1],[95.1,95.2],[92.1,98.1],[89.3,101.3],[87.1,104.8],[85.1,108.4],[83.5,112.4],[82.3,116.7],[81.7,121.1],[81.5,125.7],[82,130.1],[83,134.1],[84.6,137.8],[86.5,141.2],[89.2,144.2],[92.3,146.9],[95.7,149.2],[99.3,151.3],[103.6,152],[106.5,152.5],[112,153.5],[118.6,154.6],[125,155.1],[131.3,154.6],[137.7,153.5],[142.9,152.5],[145.9,152],[150.2,151.3],[153.4,149.2],[156.8,147.1],[159.6,144.8],[162.5,141.9],[164.7,138.7],[166.3,135.2],[167.5,131.1],[167.9,126.5],[167.9,121.9],[167.3,117.4],[166.2,113.2],[164.8,109.4],[163.1,105.7],[161.1,102.2],[158.7,98.7],[156,95.8],[153,92.8],[150.4,91.1],[149.4,90.3],[147.3,90.5],[144,93],[140.2,93],[135.9,88],[132.6,84.3],[131,84],[119.1,84.7],[118.4,84.5],[116.8,84.7],[113.8,88.5],[110,93.6],[106.4,93.7],[103,91.3],[100.9,91.3],[99.9,92.3]],"pv":{"back":[95,178]},"tail45":1};</script><script>var SDV="A",SDI=6;window.PTS={"s1": "/so/i/ce798fedb963.webp", "s2": "/so/i/a289ce3488a1.webp", "s3": "/so/i/63145bec8e9e.webp", "s4": "/so/i/138e66639635.webp", "s5": "/so/i/699a3cd439b1.webp", "barS": "/so/i/3246e8f4caf5.webp", "barT": "/so/i/0cdc4cc4f2b8.webp"};const V=document.body.dataset.v,LONG=document.body.dataset.l=='1',$=id=>document.getElementById(id),cl=(v,a,b)=>Math.min(b,Math.max(a,v));
 const OO=new Set(['b0','b1','b2','w0','w1','w2','w3','w4','w5','w6','w7','w8','w9','b3','rx','dark','dusk']);const EZ={io2:p=>p<.5?2*p*p:1-2*(1-p)**2,inv2:q=>q<.5?Math.sqrt(q/2):1-Math.sqrt((1-q)/2),l:p=>p,o:p=>1-(1-p)**3,i:p=>p*p,io:p=>p<.5?4*p*p*p:1-(-2*p+2)**3/2,b:p=>1+2.2*(p-1)**3+1.2*(p-1)**2,B:p=>1+2.9*(p-1)**3+1.9*(p-1)**2};

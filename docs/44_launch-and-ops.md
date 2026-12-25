@@ -8,7 +8,7 @@
 | --- | --- | --- |
 | 1 | 마지막 시안으로 다시 묶고 시험 돌리기(2장) | Claude |
 | 2 | SQL Editor에 두 파일을 **차례로** 붙여 넣고 Run: ① `supabase/migrations/20261225000000_new_app.sql` ② `supabase/migrations/20261225010000_first_week.sql` | 철호 님 |
-| 3 | `supabase/checks/rls_check.sql`을 Run. 90개가 모두 "통과"여야 해요 | 철호 님 |
+| 3 | `supabase/checks/rls_check.sql`을 Run. 92개가 모두 "통과"여야 해요 | 철호 님 |
 | 4 | Vercel의 Environment Variables에 `KAKAO_ADMIN_KEY` 넣기(카카오 개발자 사이트의 어드민 키). 없어도 앱은 돌아가고, 탈퇴할 때 카카오와의 연결만 남아요 | 철호 님 |
 | 5 | main에 푸시(저절로 배포돼요). 하기 전에 물어요 | Claude |
 | 6 | 휴대폰에서 카카오와 구글로 들어가 이름 정하기, 올리기, 고치기, 지우기, 친구 초대, 알림 켜기 | 철호 님 |
@@ -17,6 +17,7 @@
 
 - 2번을 넣는 순간부터 지금 배포된 베타에도 한 주에 한 장, 글 20자 제한이 걸려요. 그래서 2번과 5번은 이어서 해요.
 - 5번을 먼저 하면 새 앱이 열리지 않아요. 꼭 2번이 먼저예요.
+- 그 뒤에 더한 SQL: `20261225020000_first_topic_longer.sql`(첫 주제 기간), `20261225030000_star_scarf.sql`(별 목도리). 둘 다 12/25(금)에 Claude가 넣었어요.
 
 ### 주소: sowooju.app
 

@@ -1,5 +1,7 @@
 // 별마당 물건의 이름: 화면에서 쓰는 이름 ↔ 서버에서 쓰는 이름
 export const ITEM: Record<string, string> = {
+  // 처음부터 모두가 가진 것. 서버에서도 산 적이 없어도 쓸 수 있어요
+  hd_scf: "head-star-scarf",
   hd_rib: "head-ribbon",
   hd_flw: "head-flower",
   hd_spt: "head-sprout",

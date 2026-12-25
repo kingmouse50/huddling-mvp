@@ -132,6 +132,8 @@ declare
     ['별마당: 물건을 직접 못 갖는다', 'B', '', $$insert into public.owned_items (user_id, item_id) values ('{B}', 'yard-tent')$$, 'denied'],
     ['별마당: 값을 직접 못 바꾼다', 'B', '', $$update public.shop_items set price = 1$$, 'denied'],
     ['별마당: 안 산 물건을 직접 못 입는다', 'B', '', $$update public.profiles set wear_yard = 'yard-tent' where id = '{B}'$$, 'denied'],
+    ['별마당: 별 목도리는 산 적이 없어도 두른다(되는지 확인)', 'B', $$delete from public.owned_items where user_id = '{B}'$$, $$select case when public.wear_item('head', 'head-star-scarf') = 'ok' then 1 else 0 end$$, '1'],
+    ['별마당: 안 산 리본은 못 쓴다', 'B', $$delete from public.owned_items where user_id = '{B}'$$, $$select case when public.wear_item('head', 'head-ribbon') = 'ok' then 1 else 0 end$$, '0'],
     ['프로필: 창의 색을 고른다(되는지 확인)', 'B', '', $$select case when public.choose_ring(3::smallint) = 'ok' then 1 else 0 end$$, '1'],
     ['프로필: 없는 색은 못 고른다', 'B', '', $$select case when public.choose_ring(9::smallint) = 'ok' then 1 else 0 end$$, '0'],
     ['프로필: 창의 색을 직접 못 바꾼다', 'B', '', $$update public.profiles set wear_ring = 3 where id = '{B}'$$, 'denied'],
