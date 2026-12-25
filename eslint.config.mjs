@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 묶어서 만든 파일과 받아 온 도구
+    "public/so/**",
+    "public/heic/**",
   ]),
 ]);
 

@@ -19,6 +19,9 @@ npm-debug.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# 글꼴 파일(배포할 때 scripts/so/font.mjs가 넣어요)
+/public/font/
+
 # 배포
 .vercel
 
