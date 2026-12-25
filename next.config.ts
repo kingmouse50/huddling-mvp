@@ -15,6 +15,7 @@ const nextConfig: NextConfig = {
       // 그림과 글꼴은 이름이 내용마다 달라요. 한 번 받으면 다시 받지 않아요
       { source: "/so/i/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/heic/:file(.*\\.js)", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
+      { source: "/land/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       { source: "/font/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },
       // 화면은 주소에 버전이 붙어 있어요(?v=)
       { source: "/so/:file(.*\\.(?:html|js))", has: [{ type: "query", key: "v" }], headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] },

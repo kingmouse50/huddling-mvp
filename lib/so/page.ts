@@ -1,3 +1,4 @@
+import { LAND } from "@/lib/land";
 import { isInviteCode } from "@/lib/next-path";
 import { SO_FONT, SO_OFF, SO_VERSION } from "@/lib/so-version";
 import { createClient } from "@/lib/supabase/server";
@@ -44,7 +45,8 @@ iframe{position:absolute;inset:0;width:100%;height:100%;border:0;display:block;c
 const INV: Record<string, string> = { open: "ok", self: "me", already: "fr", used: "used", expired: "old", not_found: "no" };
 
 // "/", "/home", "/invite/코드"가 모두 이 한 장을 써요
-export async function openApp({ code, failed }: { code?: string; failed?: boolean } = {}) {
+// land: 로그인하지 않은 사람에게 첫 화면 아래로 소개를 이어 줘요. 기본 주소("/")에서만 켜요
+export async function openApp({ code, failed, land }: { code?: string; failed?: boolean; land?: boolean } = {}) {
   try {
     const db = await createClient();
     const { data } = await db.auth.getClaims();
@@ -57,7 +59,7 @@ export async function openApp({ code, failed }: { code?: string; failed?: boolea
       if (r?.error) throw new Error(r.error.message);
       inv = { code: good ? code : "", by: safe(r?.data?.nickname), st: INV[r?.data?.status ?? "not_found"] ?? "no" };
     }
-    if (!me) return shell({ s: "out", inv, e: failed ? 1 : 0 });
+    if (!me) return shell({ s: "out", inv, e: failed ? 1 : 0 }, land ? LAND : "");
     return shell({ ...(await buildState(db, me)), inv });
   } catch (error) {
     console.error("openApp", error);

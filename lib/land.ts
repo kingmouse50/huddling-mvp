@@ -1,0 +1,2 @@
+// scripts/land/build.mjs가 만들어요. 랜딩이 바뀌면 값도 바뀌어요.
+export const LAND = "<script>(()=>{const t=Date.now(),q=setInterval(()=>{if(Date.now()-t>3e4)return clearInterval(q);const d=document.querySelector('#dev>iframe[src*=\"/so/login.html\"]')?.contentDocument;if(!d?.body?.classList.contains(\"rdy\"))return;clearInterval(q);const s=d.createElement(\"script\");s.src=\"/land/land-dda54899b6.js\";d.body.append(s)},60)})()</script>";
