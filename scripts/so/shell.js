@@ -489,18 +489,30 @@
   // ── 시작
   const iv = SO.inv, ok = iv?.st === "ok";
   if (iv && !ok) P.st = "i_" + iv.st;
+  // 로그인하지 않은 사람이 보는 안내 화면. 안내가 자리 잡을 때까지 빈 홈이 비치지 않게 가려 둬요
+  const guest = () => {
+    P.guest = 1;
+    const go = P.load("app"), f = FW.app;
+    f.style.opacity = 0;
+    P.seen = () =>
+      setTimeout(() => {
+        f.style.transition = "opacity .3s";
+        f.style.opacity = 1;
+      }, 500);
+    go.then((w) => {
+      setTimeout(P.seen, 2000);
+      w.API.begin();
+    });
+  };
   if (SO.s === "off" || SO.s === "nf") {
     // 인터넷이 끊겼을 때와 없는 주소
-    P.guest = 1;
     P.st = SO.s;
-    P.load("app").then((w) => w.API.begin());
+    guest();
     if (SO.s === "off") addEventListener("online", () => location.reload());
   } else if (SO.s === "out") {
-    if (iv && !ok) {
-      // 로그인 전에 쓸 수 없는 초대장을 열었을 때
-      P.guest = 1;
-      P.load("app").then((w) => w.API.begin());
-    } else
+    // 로그인 전에 쓸 수 없는 초대장을 열었을 때
+    if (iv && !ok) guest();
+    else
       P.load(ok ? "inv" : "login").then((w) => {
         if (SO.e) w.FAIL();
         w.focus();

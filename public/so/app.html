@@ -2330,6 +2330,11 @@ let dl=0;askYes=function(){if(!ask||busy||dl)return;dl=1;S.my('del',{m:L[cu],cb:
       alarmLook();
       const st = P.st;
       P.st = "";
+      // 로그인하지 않은 사람에게는 홈을 보이지 않고 바로 안내 화면으로 가요
+      if (st && P.guest) {
+        nav("st", st);
+        return P.seen();
+      }
       if (st) return on(0.7, () => nav("st", st));
       if (D.notices.length) return on(1.8, () => free() && notes());
       // 바탕화면에서 처음 열었을 때 한 번만 알림을 물어요

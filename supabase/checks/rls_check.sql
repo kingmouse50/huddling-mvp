@@ -179,13 +179,14 @@ declare
   ];
   v_setup text; v_sql text; v_res text; v_ok text; n bigint; i int := 0;
 begin
-  -- 시험할 사진 고르기: 주인에게 친구가 있는 사진. 공개 중인 것이 있으면 그것부터
+  -- 시험할 사진 고르기: 주인에게 친구가 있는 사진. 파일이 있는 것부터(보기 자료에는 파일이 없어요), 그다음 공개 중인 것부터
   select p.id, p.user_id, p.week_id, p.storage_path
     into v_photo, v_a, v_week, v_path
   from public.photos p
   join public.weeks w on w.id = p.week_id
   where exists (select 1 from public.friendships f where f.user_id = p.user_id)
-  order by (w.reveal_at <= now()) desc, w.reveal_at desc
+  order by exists (select 1 from storage.objects o where o.bucket_id = 'photos' and o.name = p.storage_path) desc,
+    (w.reveal_at <= now()) desc, w.reveal_at desc
   limit 1;
 
   if v_photo is null then
