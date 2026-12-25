@@ -4,6 +4,7 @@
 --
 -- 12/24(목)에 새 앱의 표(답글, 스타, 별마당, 신고, 알림, 약관 동의)를 더했어요.
 -- 12/25(금)에 이달의 선물, 가리기, 운영자만 쓰는 것을 더했어요.
+-- 12/26(토)에 관리자만 쓰는 것을 더했어요. 20261226000000_admin.sql을 넣은 뒤에 돌려요.
 -- 공개 중인 사진이 없어도 돌아가요. 아무 사진이나 하나 골라, 검사하는 동안만 공개 중인 것으로 바꿔요.
 --
 -- A = 사진을 가진 사람, B = A의 친구, C = A의 친구가 아닌 사람
@@ -177,7 +178,29 @@ declare
     ['선물: 로그인 안 한 사람은 주의 선물을 못 받는다', 'anon', '', 'select count(*) from public.take_week_gift(1)', 'denied'],
 
     ['B는 공개 화면을 본 기록을 못 읽는다', 'B', '', 'select count(*) from public.reveal_views', 'denied'],
-    ['B는 예약 작업의 비밀 값을 못 읽는다', 'B', '', 'select count(*) from private.app_secrets', 'denied']
+    ['B는 예약 작업의 비밀 값을 못 읽는다', 'B', '', 'select count(*) from private.app_secrets', 'denied'],
+
+    ['관리자: 로그인 안 한 사람은 관리자 함수를 못 부른다', 'anon', '', $$select count(public.admin_home())$$, 'denied'],
+    ['관리자: 로그인 안 한 사람은 관리자인지 못 물어본다', 'anon', '', $$select count(*) from (select 1) q where public.is_admin()$$, 'denied'],
+    ['관리자가 아닌 B는 관리자가 아니라고 나온다', 'B', '', $$select count(*) from (select 1) q where public.is_admin()$$, '0'],
+    ['관리자가 아닌 B는 가입한 사람과 사진을 한꺼번에 못 본다', 'B', '', $$select count(public.admin_home())$$, 'denied'],
+    ['관리자가 아닌 B는 한 사람의 정보를 못 본다', 'B', '', $$select count(public.admin_user('{A}'))$$, 'denied'],
+    ['관리자가 아닌 B는 이메일을 못 본다', 'B', '', $$select count(public.admin_email('{A}'))$$, 'denied'],
+    ['관리자가 아닌 B는 사진이 받은 글을 못 본다', 'B', '', $$select count(public.admin_photo('{P}'))$$, 'denied'],
+    ['관리자가 아닌 B는 사진 파일의 자리를 못 본다', 'B', '', $$select count(public.admin_photo_path('{P}'))$$, 'denied'],
+    ['관리자가 아닌 B는 사진을 못 가린다', 'B', '', $$select count(public.admin_hide('사진', '{P}', '검사'))$$, 'denied'],
+    ['관리자가 아닌 B는 가린 사진을 다시 못 보이게 한다', 'B', '', $$select count(public.admin_show('사진', '{P}'))$$, 'denied'],
+    ['관리자가 아닌 B는 사진을 못 지운다', 'B', '', $$select count(public.admin_remove('사진', '{P}', '검사'))$$, 'denied'],
+    ['관리자가 아닌 B는 지울 계정의 파일 목록을 못 본다', 'B', '', $$select count(public.admin_user_leftovers('{A}'))$$, 'denied'],
+    ['관리자가 아닌 B는 계정을 못 지운다', 'B', '', $$select count(public.admin_remove_user('{A}'))$$, 'denied'],
+    ['관리자가 아닌 B는 관리자 명단을 못 읽는다', 'B', '', $$select count(*) from private.admins$$, 'denied'],
+    ['관리자가 아닌 B는 자기를 관리자로 못 적는다', 'B', '', $$insert into private.admins (user_id) values ('{B}')$$, 'denied'],
+    ['관리자가 아닌 B는 관리자로 적는 함수를 못 부른다', 'B', '', $$select count(*) from ops.make_admin('검사')$$, 'denied'],
+    ['관리자는 가입한 사람과 사진을 본다(되는지 확인)', 'B', $$insert into private.admins (user_id) values ('{B}')$$, $$select count(*) from (select 1) q where public.admin_photo_path('{P}') = '{PATH}'$$, '1'],
+    ['관리자는 공개 전 사진의 파일을 읽는다(되는지 확인)', 'C', $$insert into private.admins (user_id) values ('{C}'); update public.weeks set reveal_at = now() + interval '1 day' where id = (select week_id from public.photos where id = '{P}')$$, $$select count(*) from storage.objects where bucket_id = 'photos' and name = '{PATH}'$$, '1'],
+    ['관리자여도 앱에서는 친구가 아닌 사람의 사진이 안 나온다', 'C', $$insert into private.admins (user_id) values ('{C}')$$, $$select count(*) from public.photos where id = '{P}'$$, '0'],
+    ['관리자여도 앱에서는 친구가 아닌 사람의 프로필이 안 나온다', 'C', $$insert into private.admins (user_id) values ('{C}')$$, $$select count(*) from public.profiles where id = '{A}'$$, '0'],
+    ['관리자는 관리자 계정을 못 지운다', 'B', $$insert into private.admins (user_id) values ('{B}')$$, $$select count(*) from (select 1) q where public.admin_remove_user('{B}') = 'is_admin'$$, '1']
   ];
   v_setup text; v_sql text; v_res text; v_ok text; n bigint; i int := 0;
 begin
@@ -223,6 +246,8 @@ begin
       -- 시험이 겹치지 않게 B가 이미 남긴 스티커·댓글은 잠시 치워요(끝나면 되돌아와요).
       delete from public.stickers where photo_id = v_photo and user_id = v_b;
       delete from public.comments where photo_id = v_photo and user_id = v_b;
+      -- A, B, C가 관리자여도 관리자가 아닌 사람으로 시험해요.
+      delete from private.admins;
       -- 이 사진이 든 주를 "한 시간 전에 공개됨"으로, 두 사람을 오래된 친구로 맞춰요.
       update public.weeks
       set starts_at = now() - interval '7 days', reveal_at = now() - interval '1 hour',
