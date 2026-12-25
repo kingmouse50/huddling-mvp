@@ -13,6 +13,16 @@
   const store = { get: (k) => { try { return localStorage[k] || ""; } catch { return ""; } }, set: (k, v) => { try { v ? (localStorage[k] = v) : localStorage.removeItem(k); } catch {} } };
   // 공유하는 창을 그냥 닫아서 아직 아무에게도 보내지 않은 초대장
   const HOLD = { get: () => store.get("so_hold"), set: (v) => store.set("so_hold", v) };
+  // 초대장에 적은 받는 사람. 보낸 사람만 알아보면 되니, 서버에 보내지 않고 이 기기에만 적어 둬요
+  const WHO = {
+    get: () => { try { return JSON.parse(store.get("so_iv")) || {}; } catch { return {}; } },
+    set: (o) => store.set("so_iv", Object.keys(o).length ? JSON.stringify(o) : ""),
+    put: (code, name) => {
+      const o = WHO.get();
+      name ? (o[code] = name) : delete o[code];
+      WHO.set(o);
+    },
+  };
   // 홈의 작은 휴대폰(바탕화면에 넣기): 사진을 한 번이라도 올린 사람에게, 넣거나 미룰 때까지 보여요.
   // 예전에는 첫 사진을 올린 그 창에서만 떠서, 카카오톡에서 인터넷 앱으로 옮겨 다시 로그인하면 사라졌어요(12/25 금)
   // so_in: 이 브라우저에서 이미 넣었거나 미뤘어요 / so_add: 카카오톡의 "기본 브라우저로 열기"로 왔어요(shell.js)
@@ -63,6 +73,10 @@
     const inv = d.inv.filter((q) => q.code !== HOLD.get());
     INV = inv.map((q) => q.d);
     CODE = inv.map((q) => q.code);
+    const who = WHO.get();
+    IVN = inv.map((q) => who[q.code] || "");
+    // 이미 받았거나 기한이 지난 초대장의 이름은 지워요
+    if (d !== NONE) WHO.set(Object.fromEntries(Object.entries(who).filter(([c]) => d.inv.some((q) => q.code === c))));
     CUT.clear();
     const mo = JSON.parse(JSON.stringify(d.mo)), re = {};
     let shot = "";
@@ -349,9 +363,11 @@
       closeSheet();
       INV.unshift(r.d);
       CODE.unshift(r.code);
+      IVN.unshift(IVT);
+      WHO.put(r.code, IVT);
       if (view === "fr") {
         frDraw();
-        const v = QA(".iv", $("v_fr"))[0];
+        const v = QA(".iv,.ivc", $("v_fr"))[0];
         if (v) {
           ani(0.36, (u) => {
             v.style.opacity = u;
@@ -367,6 +383,7 @@
       copied ? toast(...TOLD) : toast("초대장을 만들었어요");
     });
   };
+  ivSave = (i, name) => WHO.put(CODE[i], name);
   // 보낸 초대장 "다시 보내기"
   copyL = async (e) => {
     const code = CODE[+e.currentTarget.dataset.c];
