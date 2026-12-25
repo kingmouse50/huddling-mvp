@@ -456,7 +456,7 @@ function tick(d){T+=d*TS;for(let i=0;i<TM.length;i++)if(TM[i].t<=T+1e-9){const q
 
 // ── 자료
 const A=window.A,D0=window.D0,PNM=['두꺼운 고리','얇은 고리 둘','달','도는 별','구름','더듬이','새싹','구슬 고리'];
-const U={st:700,n:1,ph:[8],seed:6,topic:'산책길',mo:D0.months,last:'0_0',phase:'up',inst:0,gift:2,got:1,gw:1,tx:['바다 옆으로 걸었어요'],used:[3],gdone:0,own:new Set(['fr0','bb0','pf_k','hd_rib']),wear:{hd:'hd_scf',sc:'blue',fr:'0',bb:'0',yd:'',pf:'k',rg:'ws'},nick:'달토끼'};
+const U={st:700,n:1,ph:[8],seed:6,topic:'산책길',mo:D0.months,last:'0_0',phase:'up',inst:0,gift:2,got:1,gw:1,tx:['바다 옆으로 걸었어요'],used:[3],gdone:0,own:new Set(['fr0','bb0','pf_k']),wear:{hd:'hd_scf',sc:'blue',fr:'0',bb:'0',yd:'',pf:'k',rg:'ws'},nick:'달토끼'};
 let G={},view='home',sel=null,from='home',busy=0;
 const HG=['c1','c2','h1','h2','h3','sl0','sl1','sl2','p0','p1','p2','plus'],TABS=['home','tbl','yard','fr','set'];
 // 기준점
@@ -633,9 +633,9 @@ click('dim',()=>closeSheet());addEventListener('keydown',e=>{if(e.key=='Escape')
 // ── 별마당: 위에서 바로 입어 보고, 아래에서 골라요
 const IT=[['hd_scf','hd','별 목도리',0,'si_blue'],['hd_rib','hd','분홍 리본',100,'t_rib'],['hd_flw','hd','하얀 꽃',100,'t_flw'],['hd_spt','hd','새싹',100,'t_spt'],['hd_gl','hd','동그란 안경',200,'t_gl0'],['hd_ber','hd','민트 베레모',200,'t_ber'],['hd_crw','hd','작은 왕관',400,'t_crw'],
  ['pf_k','pf','키토',0],['pf_m','pf','마스',400],['pf_c','pf','키티',400]].map(([id,c,n,p,im])=>({id,c,n,p,im}));
-const CT=[['hd','액세서리'],['pf','프로필'],['sn','준비 중']],GIFT={n:'2월의 선물',a:'t_blh',t:'하트 풍선',id:'yd_blh',past:[['1월','t_snm','눈사람','yd_snm']]};
+const CT=[['pf','프로필'],['sn','준비 중']],GIFT={n:'2월의 선물',a:'t_blh',t:'하트 풍선',id:'yd_blh',past:[['1월','t_snm','눈사람','yd_snm']]};
 const YD={yd_pot:['t_pot',150,190,.5],yd_mbx:['t_mbx',160,190,.52],yd_tnt:['t_tnt',200,170,.62],yd_snm:['t_snm',170,210,.5],yd_blh:['t_blh',150,230,.5]};
-const BBC={bp:'#FEE0EF',bm:'#DDF3E5',bs:'#fff'};let cat='hd',tr=null,TRY={};def('yo',{o:0});def('gb',{an:[95,138],o:0});def('dp',{o:0});def('yb',{o:0});def('gn',{an:'translate(-50%,-50%)',o:0});for(const i of['tabs','yg'])def(i,{o:0});
+const BBC={bp:'#FEE0EF',bm:'#DDF3E5',bs:'#fff'};let cat='pf',tr=null,TRY={};def('yo',{o:0});def('gb',{an:[95,138],o:0});def('dp',{o:0});def('yb',{o:0});def('gn',{an:'translate(-50%,-50%)',o:0});for(const i of['tabs','yg'])def(i,{o:0});
 const val=it=>it.c=='hd'||it.c=='yd'?it.id:it.c=='sc'?it.id.slice(3):it.c=='pf'?it.id.slice(3):it.id=='fr0'?'0':it.id=='bb0'?'0':it.id,key={hd:'hd',sc:'sc',pf:'pf',fr:'fr',bb:'bb',yd:'yd'},W_=()=>({...U.wear,...TRY}),onW=(it,w=U.wear)=>w[it.c]==val(it);
 const hillY=(x,h)=>{const r=330*h.s,d=x-h.x;return h.y+r-Math.sqrt(Math.max(0,r*r-d*d))};
 let YR={};LAY.push(()=>{const p=!ph,cx_=W*.75,cw_=Math.min(520,W*.44),hx_=W*.3,hs_=Math.min(G.hs,(cx_-cw_/2-52-hx_)/330),hy_=Math.max(.62*H,H-322*hs_);YR=p?{hill:{x:hx_,y:hy_,s:hs_},kt:{x:hx_,y:hy_+34*k,s:1.08},gx:-164*k,ox:166*k,cxl:cx_,cw:cw_,ty:TBC?TOPB+44:TBL?2*Math.round(Math.max(84,.11*H+16)/2):Math.max(66,.11*H),gz:.82}:{hill:{x:W/2,y:.355*H,s:G.hs},kt:{x:W/2,y:.355*H+27*k,s:.88},gx:-126*k,ox:112*k,cxl:W/2,cw:Math.min(W-30,430),ty:.355*H+52*k,gz:.86};
@@ -671,11 +671,11 @@ function gift(){const full=U.gift>=4&&!U.gdone;sheet(`<div class="gf"><div class
 function openGift(){if(busy)return;busy=1;const g1=Q('#gx .g1'),gi=Q('#gx .gi'),bx=$('gx'),b=$('gopen');ani(.5,p=>bx.style.transform=`rotate(${(5*Math.sin(p*25)*(1-p)).toFixed(2)}deg)`,'l');ani(.5,p=>{g1.style.transform=`translate(${46*p}px,${(-120*p+90*p*p)}px) rotate(${38*p}deg)`;g1.style.opacity=1-Math.max(0,p-.6)/.4},'o',.5);const g0=Q('#gx .g0'),gt=(y,s)=>gi.style.transform=`translate(-50%,${y.toFixed(1)}px) scale(${s.toFixed(4)})`;ani(.5,p=>{gi.style.opacity=Math.min(1,p*5);gt(-42*p,.5+.42*p)},'b',.56);
  // 상자는 아래로 사라지고, 선물이 그 자리에 크게 내려와요
  ani(.26,p=>{g0.style.opacity=1-p;g0.style.transform=`translateY(${16*p}px)`},'i',1.2);ani(.44,p=>gt(-42+50*p,.92+.14*p),'b',1.24);
- on(.62,()=>{const r=bx.getBoundingClientRect();E.w0.e.parentNode;tw6([r.left+r.width/2,r.top+20],1.1)});on(1.3,()=>{$('gh').innerHTML=hl(GIFT.t)+'이 왔어요';hlOn($('gh'),.2);$('gp').textContent='별마당에서는 살 수 없는 선물이에요.';b.firstElementChild.textContent='마당에 놓기';busy=0;b.onclick=()=>{U.gdone=1;U.own.add(GIFT.id);U.wear.yd=GIFT.id;closeSheet();cat='hd';for(const f of LAY)f();if(view=='yard'){yTabs();yCards();stage(.3,1);hop('kt',30*k,.42,.2)}else nav('yard')}})}
+ on(.62,()=>{const r=bx.getBoundingClientRect();E.w0.e.parentNode;tw6([r.left+r.width/2,r.top+20],1.1)});on(1.3,()=>{$('gh').innerHTML=hl(GIFT.t)+'이 왔어요';hlOn($('gh'),.2);$('gp').textContent='별마당에서는 살 수 없는 선물이에요.';b.firstElementChild.textContent='마당에 놓기';busy=0;b.onclick=()=>{U.gdone=1;U.own.add(GIFT.id);U.wear.yd=GIFT.id;closeSheet();cat='pf';for(const f of LAY)f();if(view=='yard'){yTabs();yCards();stage(.3,1);hop('kt',30*k,.42,.2)}else nav('yard')}})}
 if(!IT.find(q=>q.id=='yd_snm')){IT.push({id:'yd_snm',c:'yd',n:'눈사람',p:0,im:'t_snm'});U.own.add('yd_snm')}
 
 // ── 친구: 얼굴을 누르면 시트, 마지막 칸이 초대
-let FL=[["보리","k","","hd_flw"],["여름비","m","","hd_gl"],["밤톨","c","","hd_scf"],["모과","k","","hd_ber"],["가을하늘","m","","hd_spt"]],INV=[];const FL0=FL.slice();
+let FL=[["보리","k","","hd_scf"],["여름비","m","","hd_scf"],["밤톨","c","","hd_scf"],["모과","k","","hd_scf"],["가을하늘","m","","hd_scf"]],INV=[];const FL0=FL.slice();
 def('v_fr',{o:0});
 const chunk=(id,ti,h)=>`<div class="col"><h1>${ti}</h1>${h}</div>`;
 
@@ -1961,6 +1961,15 @@ document.head.insertAdjacentHTML('beforeend',`<style>#doc{--hy:clamp(44px,9.4vh,
   const store = { get: (k) => { try { return localStorage[k] || ""; } catch { return ""; } }, set: (k, v) => { try { v ? (localStorage[k] = v) : localStorage.removeItem(k); } catch {} } };
   // 공유하는 창을 그냥 닫아서 아직 아무에게도 보내지 않은 초대장
   const HOLD = { get: () => store.get("so_hold"), set: (v) => store.set("so_hold", v) };
+  // 홈의 작은 휴대폰(바탕화면에 넣기): 사진을 한 번이라도 올린 사람에게, 넣거나 미룰 때까지 보여요.
+  // 예전에는 첫 사진을 올린 그 창에서만 떠서, 카카오톡에서 인터넷 앱으로 옮겨 다시 로그인하면 사라졌어요(12/25 금)
+  // so_in: 이 브라우저에서 이미 넣었거나 미뤘어요 / so_add: 카카오톡의 "기본 브라우저로 열기"로 왔어요(shell.js)
+  const insOn = (up) => (!P.app && !store.get("so_in") && (up || store.get("so_add")) ? 1 : 0);
+  const insOff = () => {
+    U.inst = 0;
+    store.set("so_in", "1");
+    store.set("so_add", "");
+  };
   // 시안에 없던 문구예요. 저장하지 못했을 때는 어디서나 이것 하나만 써요
   const fail = (r) => r?.e !== "out" && toast("저장하지 못했어요", "", "잠시 뒤에 다시 해 주세요");
   const sig = (d) => JSON.stringify({ ...d, ts: 0 });
@@ -2021,7 +2030,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#doc{--hy:clamp(44px,9.4vh,
     } catch {}
     Object.assign(U, {
       st: Math.max(0, d.st - (TGW && stage === "home" ? TGIFT : 0)), lq: d.lq || d.last, nick: d.nick, own: new Set(["sc_blue", "fr0", "bb0", "pf_k", ...d.own]), wear: { ...d.wear }, mo, re, last: d.last, phase: hold ? "up" : d.phase, topic: d.topic, seed: d.seed, now: d.cur,
-      n: d.ph ? 1 : 0, ph: d.ph ? [d.ph.src] : [], tx: d.ph ? [d.ph.t] : [], used: d.ph ? [-1] : [], pid: d.ph?.id || null, gw: d.ph ? 1 : 0, gift: 0, first: 0, deco: 1, ms: new Set(d.ms), seen, solo: 0, inst: U.inst || 0,
+      n: d.ph ? 1 : 0, ph: d.ph ? [d.ph.src] : [], tx: d.ph ? [d.ph.t] : [], used: d.ph ? [-1] : [], pid: d.ph?.id || null, gw: d.ph ? 1 : 0, gift: 0, first: 0, deco: 1, ms: new Set(d.ms), seen, solo: 0, inst: insOn(d.ph || shot),
     });
     if (d.phase === "ready") U.solo = d.solo;
     WS = { ...d.wear };
@@ -2392,14 +2401,21 @@ document.head.insertAdjacentHTML('beforeend',`<style>#doc{--hy:clamp(44px,9.4vh,
     const c = await a.userChoice.catch(() => null);
     if (c?.outcome !== "accepted") return void (P.ask = a);
     if (U.inst) {
-      U.inst = 0;
       go("ib", { y: G.ib.y - 50 * k, s: G.ib.s * 1.1 }, 0.34, "o", 0.1);
       go("ib", { o: 0 }, 0.2, "l", 0.22);
     }
+    insOff();
     on(0.4, () => toast(ph ? "바탕화면에 넣었어요" : "앱으로 설치했어요"));
     if (view === "set") on(0.5, setDraw);
   };
   inst = () => (KKO ? kko() : P.ask ? askAnd() : nav("inst"));
+  {
+    const d0 = instDone;
+    instDone = function (ok) {
+      d0(ok);
+      insOff();
+    };
+  }
   // PC는 설치 창을 띄울 수 있을 때만 그 줄이 보여요. 이미 설치한 앱에서도 숨겨요
   {
     const d0 = setDraw;
@@ -2529,7 +2545,7 @@ document.head.insertAdjacentHTML('beforeend',`<style>#doc{--hy:clamp(44px,9.4vh,
     const s = (L) => L.map((q) => ({ ...q, t: safe(q.t) })), d0 = UPH.done, e0 = UPH.edited, n0 = UPH.end;
     UPH.done = (L) => {
       d0(s(L));
-      if (P.app) U.first = 0;
+      if (!insOn(1)) U.first = 0;
     };
     UPH.edited = (L) => e0(s(L));
     UPH.end = (...a) => {
@@ -2706,7 +2722,7 @@ let dl=0;askYes=function(){if(!ask||busy||dl)return;dl=1;S.my('del',{m:L[cu],cb:
   Object.assign(window, {
     IVN_: P.by, bornPh_: born, bornN_: () => born().length, bornT_: bornT, len_: len, cut_: cut, nick_: nick, wear_: wear, alarm_: alarm, alarmAsk_: alarmAsk, alarmBack_: alarmBack, alarmFirst_: alarmFirst, remind_: remind, leaveAll_: leaveAll, frame_: frame,
     news_: news, newsSeen_: newsSeen,
-    out_: () => P.outside("/home"),
+    out_: () => P.outside("/home?add=1"),
   });
 })();
 </script><script>Promise.all([parent.PRE_.font(document.fonts.load('20px "Griun Popcorn"','가'),window).catch(()=>{}),PLXR]).then(()=>{const ON_=()=>document.documentElement.classList.add('on_'),S0=window.START,run=()=>{if(!REC){let l=performance.now();(function f(m){tick(cl((m-l)/1000||0,0,.05));l=m||l;requestAnimationFrame(f)})(l)}};if(S0?.os)U.os=S0.os;if(S0?.nick)U.nick=S0.nick;if(S0?.kn)U.kn=S0.kn;if(S0?.fl){FL.length=0;for(const n of S0.fl)FL.push(FL0.find(q=>q[0]==n)||[n,'k','wy'])}if(S0?.w)setWeek(S0.w);if(S0?.hold){$('root').style.visibility='hidden';window.API.begin=z=>{$('root').style.visibility='';boot(z);z?on(1.3,()=>seaGo(1.1)):seaGo();frame();ON_();run();if(S0.tg)on(1.7,tgGo);if(S0.say)on(S0.tg?9:1.5,()=>toast(S0.say));setTimeout(()=>loadF().then(()=>window.RDY=1),1500)};PP?.on(window,'app');return}boot();frame();if(S0?.c)$('root').style.opacity=0;ON_();if(S0?.c){loadF().then(()=>{FF(2.6);(0,eval)(S0.c);window.RDY=1;const e=$('root');e.style.transition='opacity .16s';e.style.opacity=1;run()})}else{run();setTimeout(()=>loadF().then(()=>window.RDY=1),REC?0:500)}});

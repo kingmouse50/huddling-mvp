@@ -31,8 +31,8 @@ function data(k: string, now: number): SoData {
     own: [],
     wear: { hd: "hd_scf", sc: "blue", fr: "0", bb: "0", yd: "", pf: "k", rg: "wy" },
     fl: [
-      { id: id(11), n: "보리", kn: "민서", pf: "k", rg: "ws", hd: "hd_flw", fr: "0", bb: "0", at: now - 3 * 36e5 },
-      { id: id(12), n: "여름비", kn: "", pf: "m", rg: "ws", hd: "hd_gl", fr: "0", bb: "0", at: now - 2 * 864e5 },
+      { id: id(11), n: "보리", kn: "민서", pf: "k", rg: "ws", hd: "hd_scf", fr: "0", bb: "0", at: now - 3 * 36e5 },
+      { id: id(12), n: "여름비", kn: "", pf: "m", rg: "ws", hd: "hd_scf", fr: "0", bb: "0", at: now - 2 * 864e5 },
     ],
     inv: [{ code: "ABC123", d: "1/1(금)" }],
     no: { rm: 1, d: 4, t: 3 },

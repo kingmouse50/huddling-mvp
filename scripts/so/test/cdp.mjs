@@ -8,9 +8,10 @@ export const TMP=process.env.SO_TMP||path.join(os.tmpdir(),"so-test");fs.mkdirSy
 const BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome";
 // SO_PC=1을 붙이면 PC 크기(1280 × 800, 마우스)로 돌아요
 const PC=!!process.env.SO_PC;
+// SO_DARK=1: 다크 모드에서 화면을 억지로 어둡게 바꾸지만 "항상 밝게" 표시는 지키는 휴대폰처럼 돌아요. SO_DARK=2: 그 표시도 무시하는 휴대폰
 export async function chrome(slot="1"){
   const dir=path.join(TMP,"prof-"+slot);fs.mkdirSync(dir,{recursive:true});
-  const p=spawn(BIN,["--headless=new","--remote-debugging-port=0","--user-data-dir="+dir,"--no-first-run","--hide-scrollbars","--mute-audio","--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows","about:blank"],{stdio:["ignore","ignore","pipe"]});
+  const p=spawn(BIN,["--headless=new","--remote-debugging-port=0","--user-data-dir="+dir,"--no-first-run","--hide-scrollbars","--mute-audio",...(process.env.SO_DARK?["--blink-settings=forceDarkModeEnabled=true,preferredColorScheme="+(process.env.SO_DARK=="2"?1:0)]:[]),"--disable-background-timer-throttling","--disable-renderer-backgrounding","--disable-backgrounding-occluded-windows","about:blank"],{stdio:["ignore","ignore","pipe"]});
   process.on("exit",()=>p.kill("SIGKILL"));
   const url=await new Promise((ok,no)=>{let b="";p.stderr.on("data",d=>{b+=d;const m=/ws:\/\/\S+/.exec(b);if(m)ok(m[0])});setTimeout(()=>no(new Error("no chrome")),15000)});
   const ws=new WebSocket(url);await new Promise(r=>ws.onopen=r);
@@ -18,7 +19,7 @@ export async function chrome(slot="1"){
   ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id){const[a,b]=W.get(m.id);W.delete(m.id);m.error?b(new Error(m.error.message)):a(m.result)}else for(const f of EV)f(m)};
   const send=(method,params={},sessionId)=>new Promise((a,b)=>{W.set(++id,[a,b]);ws.send(JSON.stringify({id,method,params,sessionId}))});
   const close=()=>{p.kill("SIGKILL");ws.close();setTimeout(()=>{process.exit(0)},400)};setTimeout(()=>{console.log("55초를 넘어 멈춤");close()},55000);
-  return{close,async open(u,{w=PC?1280:390,h=PC?800:844,touch=!PC,ua,dpr=1,pre}={}){
+  return{close,on:f=>EV.push(f),async open(u,{w=PC?1280:390,h=PC?800:844,touch=!PC,ua,dpr=1,pre}={}){
     
     const{targetId}=await send("Target.createTarget",{url:"about:blank"});
     const{sessionId:s}=await send("Target.attachToTarget",{targetId,flatten:true});
@@ -40,7 +41,7 @@ export async function chrome(slot="1"){
     const click=async(k,q)=>{const b=await box(k,q);if(!b)throw new Error("없음: "+k+" "+q);await tap(b[0],b[1]);return b};
     const tw=async(sec)=>{for(let i=0;i<sec;i+=.5){await ev(`(()=>{const L=[];const f=w=>{for(const e of w.document.querySelectorAll('iframe')){try{const q=e.contentWindow;if(q.API?.tick&&(q===w||e.src.includes('/so/')))L.push(q);f(q)}catch{}}};f(window);for(const q of L)for(let i=0;i<10;i++)try{q.eval('tick(.05)')}catch(e){}})()`);await wait(40)}};
     const shot=async n=>{const{data}=await S("Page.captureScreenshot",{format:"png"});fs.writeFileSync(TMP+"/shot/"+n+".png",Buffer.from(data,"base64"))};
-    return{tw,S,ev,wait,until,tap,click,box,shot,log,F,app:x=>ev(`${F("app")}.eval(${JSON.stringify(x)})`),in:(k,x)=>ev(`${F(k)}.eval(${JSON.stringify(x)})`)};
+    return{sid:s,tw,S,ev,wait,until,tap,click,box,shot,log,F,app:x=>ev(`${F("app")}.eval(${JSON.stringify(x)})`),in:(k,x)=>ev(`${F(k)}.eval(${JSON.stringify(x)})`)};
   }};
 }
 export async function sheet(names,out,w=300){const sharp=(await import("sharp")).default,D=TMP+"/shot/";const L=await Promise.all(names.map(async n=>{const b=await sharp(D+n+".png").resize({width:w}).toBuffer({resolveWithObject:true});return b}));const H=Math.max(...L.map(l=>l.info.height));let x=0;await sharp({create:{width:L.length*(w+10)-10,height:H,channels:3,background:"#444"}}).composite(L.map(l=>{const q={input:l.data,left:x,top:0};x+=w+10;return q})).png().toFile(D+out+".png")}

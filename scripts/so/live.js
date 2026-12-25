@@ -13,6 +13,15 @@
   const store = { get: (k) => { try { return localStorage[k] || ""; } catch { return ""; } }, set: (k, v) => { try { v ? (localStorage[k] = v) : localStorage.removeItem(k); } catch {} } };
   // 공유하는 창을 그냥 닫아서 아직 아무에게도 보내지 않은 초대장
   const HOLD = { get: () => store.get("so_hold"), set: (v) => store.set("so_hold", v) };
+  // 홈의 작은 휴대폰(바탕화면에 넣기): 사진을 한 번이라도 올린 사람에게, 넣거나 미룰 때까지 보여요.
+  // 예전에는 첫 사진을 올린 그 창에서만 떠서, 카카오톡에서 인터넷 앱으로 옮겨 다시 로그인하면 사라졌어요(12/25 금)
+  // so_in: 이 브라우저에서 이미 넣었거나 미뤘어요 / so_add: 카카오톡의 "기본 브라우저로 열기"로 왔어요(shell.js)
+  const insOn = (up) => (!P.app && !store.get("so_in") && (up || store.get("so_add")) ? 1 : 0);
+  const insOff = () => {
+    U.inst = 0;
+    store.set("so_in", "1");
+    store.set("so_add", "");
+  };
   // 시안에 없던 문구예요. 저장하지 못했을 때는 어디서나 이것 하나만 써요
   const fail = (r) => r?.e !== "out" && toast("저장하지 못했어요", "", "잠시 뒤에 다시 해 주세요");
   const sig = (d) => JSON.stringify({ ...d, ts: 0 });
@@ -73,7 +82,7 @@
     } catch {}
     Object.assign(U, {
       st: Math.max(0, d.st - (TGW && stage === "home" ? TGIFT : 0)), lq: d.lq || d.last, nick: d.nick, own: new Set(["sc_blue", "fr0", "bb0", "pf_k", ...d.own]), wear: { ...d.wear }, mo, re, last: d.last, phase: hold ? "up" : d.phase, topic: d.topic, seed: d.seed, now: d.cur,
-      n: d.ph ? 1 : 0, ph: d.ph ? [d.ph.src] : [], tx: d.ph ? [d.ph.t] : [], used: d.ph ? [-1] : [], pid: d.ph?.id || null, gw: d.ph ? 1 : 0, gift: 0, first: 0, deco: 1, ms: new Set(d.ms), seen, solo: 0, inst: U.inst || 0,
+      n: d.ph ? 1 : 0, ph: d.ph ? [d.ph.src] : [], tx: d.ph ? [d.ph.t] : [], used: d.ph ? [-1] : [], pid: d.ph?.id || null, gw: d.ph ? 1 : 0, gift: 0, first: 0, deco: 1, ms: new Set(d.ms), seen, solo: 0, inst: insOn(d.ph || shot),
     });
     if (d.phase === "ready") U.solo = d.solo;
     WS = { ...d.wear };
@@ -444,14 +453,21 @@
     const c = await a.userChoice.catch(() => null);
     if (c?.outcome !== "accepted") return void (P.ask = a);
     if (U.inst) {
-      U.inst = 0;
       go("ib", { y: G.ib.y - 50 * k, s: G.ib.s * 1.1 }, 0.34, "o", 0.1);
       go("ib", { o: 0 }, 0.2, "l", 0.22);
     }
+    insOff();
     on(0.4, () => toast(ph ? "바탕화면에 넣었어요" : "앱으로 설치했어요"));
     if (view === "set") on(0.5, setDraw);
   };
   inst = () => (KKO ? kko() : P.ask ? askAnd() : nav("inst"));
+  {
+    const d0 = instDone;
+    instDone = function (ok) {
+      d0(ok);
+      insOff();
+    };
+  }
   // PC는 설치 창을 띄울 수 있을 때만 그 줄이 보여요. 이미 설치한 앱에서도 숨겨요
   {
     const d0 = setDraw;
@@ -581,7 +597,7 @@
     const s = (L) => L.map((q) => ({ ...q, t: safe(q.t) })), d0 = UPH.done, e0 = UPH.edited, n0 = UPH.end;
     UPH.done = (L) => {
       d0(s(L));
-      if (P.app) U.first = 0;
+      if (!insOn(1)) U.first = 0;
     };
     UPH.edited = (L) => e0(s(L));
     UPH.end = (...a) => {
@@ -758,6 +774,6 @@ let dl=0;askYes=function(){if(!ask||busy||dl)return;dl=1;S.my('del',{m:L[cu],cb:
   Object.assign(window, {
     IVN_: P.by, bornPh_: born, bornN_: () => born().length, bornT_: bornT, len_: len, cut_: cut, nick_: nick, wear_: wear, alarm_: alarm, alarmAsk_: alarmAsk, alarmBack_: alarmBack, alarmFirst_: alarmFirst, remind_: remind, leaveAll_: leaveAll, frame_: frame,
     news_: news, newsSeen_: newsSeen,
-    out_: () => P.outside("/home"),
+    out_: () => P.outside("/home?add=1"),
   });
 })();

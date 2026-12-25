@@ -136,7 +136,9 @@ for (const [k, t] of Object.entries(docs)) {
   if (t.split(FIRST).length !== 2) throw new Error(`${k}: 맨 앞자리를 찾지 못했어요.`);
   // 선이 흔들리는 화면에는 그 움직임을 가볍게 돌리는 코드도 같이 넣어요
   const HEAD = t.includes("BOIL") ? `${LOST}<script>${live("boil.js")}</script>` : LOST;
-  const s = (await strip(t)).replaceAll(FROM, FONT).replace(FIRST, () => HEAD);
+  // 다크 모드에서 색을 억지로 뒤집는 휴대폰(갤럭시)에서도 밝게 두라는 표시. 바깥 틀에 적은 것은 안쪽 화면에 전해지지 않아서 화면마다 있어야 해요
+  const LIGHT = t.includes('<meta name="color-scheme"') ? "" : '<meta name="color-scheme" content="only light">';
+  const s = (await strip(t)).replaceAll(FROM, FONT).replace(FIRST, () => HEAD.replace(FIRST, FIRST + LIGHT));
   if (!s.includes(FONT) || /https?:\/\/cdn\./.test(s)) throw new Error(`${k}: 글꼴 주소가 바뀌었는지 봐 주세요.`);
   if (/data:image\/(webp|png|jpeg)/.test(s)) throw new Error(`${k}: 글자로 된 그림이 남았어요.`);
   fs.writeFileSync(path.join(OUT, `${k}.html`), s);

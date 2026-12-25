@@ -3,7 +3,15 @@
 (() => {
   const $ = (i) => document.getElementById(i), SO = window.SO, V = "?v=" + SO.v, FW = {};
   const NAME = { login: "첫 화면", inv: "초대", tut: "튜토리얼", app: "소우주" }, Z = { tut: 2, login: 3, inv: 3 };
+  const KKO = /KAKAOTALK/i.test(navigator.userAgent);
   let seq = 0;
+  // 카카오톡의 "기본 브라우저로 열기"로 온 사람은 바탕화면에 넣으려던 것이라, 다시 로그인한 뒤에도 홈의 안내를 이어서 보여 줘요(live.js의 insOn)
+  if (new URLSearchParams(location.search).has("add"))
+    try {
+      localStorage.so_add = 1;
+      localStorage.removeItem("so_in"); // 전에 미뤘더라도 다시 넣으려고 온 것이에요
+      history.replaceState(history.state, "", location.pathname);
+    } catch {}
 
   // ── 글자: 서버(public.text_length)와 같은 규칙으로 세고 잘라요
   const len = (s) =>
@@ -272,15 +280,26 @@
         w.focus();
       });
     },
-    // 카카오와 구글 로그인. 구글은 카카오톡 안의 창에서 막혀서 바깥 브라우저로 열어요
+    // 카카오와 구글 로그인. 카카오톡 안에서 로그인하면 인터넷 앱에서 또 해야 해서, 인터넷 앱을 열고 거기서 한 번만 해요(12/25 금)
+    // 인터넷 앱이 열리지 않으면 카카오 로그인은 예전처럼 카카오톡 안에서 이어 가요. 구글은 카카오톡 안에서 막혀 있어요
     auth(kind) {
       const next = SO.inv?.code ? "&next=/invite/" + encodeURIComponent(SO.inv.code) : "", to = "/auth/start?p=" + kind + next;
-      if (kind === "google" && /KAKAOTALK/i.test(navigator.userAgent)) P.outside(to);
+      if (KKO) P.outside(to, kind === "kakao" ? () => (location.href = to) : 0);
       else location.href = to;
     },
-    outside(path) {
+    // 카카오톡 안에서 휴대폰의 기본 인터넷 앱으로 열어요. no: 1.5초가 지나도 그대로일 때 할 일
+    outside(path, no) {
+      const t0 = Date.now();
+      let left = document.hidden;
+      const off = () => (left = true);
+      document.addEventListener("visibilitychange", off, { once: true });
       location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.origin + path);
-      setTimeout(() => (FW.login || FW.inv)?.contentDocument?.body.classList.remove("wait"), 1200);
+      setTimeout(() => {
+        document.removeEventListener("visibilitychange", off);
+        // 인터넷 앱이 열려 있는 동안에는 시계가 멈춰서, 늦게 불렸다면 다녀온 것이에요
+        if (no && !left && Date.now() - t0 < 2600) return no();
+        (FW.login || FW.inv)?.contentDocument?.body.classList.remove("wait");
+      }, 1500);
     },
     // 약관과 처리방침
     doc(k) {
@@ -516,6 +535,11 @@
       P.load(ok ? "inv" : "login").then((w) => {
         if (SO.e) w.FAIL();
         w.focus();
+        // 카카오톡에서 초대장이나 첫 화면을 열면 바로 인터넷 앱으로 넘겨요. 한 창에서 한 번만이고, 안 열리면 이 화면을 그대로 써요
+        if (KKO && !SO.e && !sessionStorage.so_out) {
+          sessionStorage.so_out = 1;
+          P.outside(location.pathname);
+        }
       });
   } else if (SO.s === "name") {
     P.load(ok ? "inv" : "login").then((w) => {

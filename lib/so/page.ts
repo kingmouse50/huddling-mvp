@@ -68,7 +68,7 @@ export async function openApp({ code, failed }: { code?: string; failed?: boolea
 
 function broken() {
   return new Response(
-    `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${TITLE}</title><style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#EAF5FD;color:#2A294F;font:20px/28px 'Apple SD Gothic Neo',sans-serif}h1{font-size:26px;line-height:34px;font-weight:500;margin:0 0 4px}p{margin:0;color:#4E5B88}a{margin-top:22px;padding:12px 28px;border:2px solid #2A294F;border-radius:20px;background:#ACD0F7;color:inherit;text-decoration:none;font-size:22px}</style><h1>불러오지 못했어요</h1><p>잠시 뒤에 다시 해 주세요.</p><a href="">다시 시도</a></html>`,
+    `<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="only light"><title>${TITLE}</title><style>body{margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#EAF5FD;color:#2A294F;font:20px/28px 'Apple SD Gothic Neo',sans-serif}h1{font-size:26px;line-height:34px;font-weight:500;margin:0 0 4px}p{margin:0;color:#4E5B88}a{margin-top:22px;padding:12px 28px;border:2px solid #2A294F;border-radius:20px;background:#ACD0F7;color:inherit;text-decoration:none;font-size:22px}</style><h1>불러오지 못했어요</h1><p>잠시 뒤에 다시 해 주세요.</p><a href="">다시 시도</a></html>`,
     { status: 503, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
   );
 }

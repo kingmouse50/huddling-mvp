@@ -6,7 +6,7 @@
 import { spawn } from "node:child_process";
 import path from "node:path";
 const HERE = import.meta.dirname;
-const L = ["켤때", "그림끊김", "선흔들림 home", "선흔들림 out", "빈주 none", "빈주 gift", "올리고고치기", "고치고지우기", "태어나기", "친구", "설정", "이름정하기", "이름정하기 inv", "아는이름 name", "아는이름 set", "튜토리얼", "지난행성", "남기기", "내사진", "밤9시", "저장이안될때", "고치기가안될때", "별마당", "목도리", "약관", "선물과소식 gift", "선물과소식 lost", "선물과소식 news", "선물과소식 animal", "드나들기 cut", "드나들기 set", "드나들기 out", "드나들기 leave", "드나들기 notice", "드나들기 lost", "월말정산 month", "월말정산 month4", "뒤로가기", "못올린까닭", "아이폰사진", "스타받기", "폭 w320 320 568 1 180", "폭 w1280 1280 800 0 360"];
+const L = ["켤때", "그림끊김", "선흔들림 home", "선흔들림 out", "빈주 none", "빈주 gift", "올리고고치기", "고치고지우기", "태어나기", "친구", "설정", "이름정하기", "이름정하기 inv", "아는이름 name", "아는이름 set", "튜토리얼", "지난행성", "남기기", "내사진", "밤9시", "저장이안될때", "고치기가안될때", "별마당", "목도리", "다크모드", "바탕화면안내", "카톡에서넘기기", "약관", "선물과소식 gift", "선물과소식 lost", "선물과소식 news", "선물과소식 animal", "드나들기 cut", "드나들기 set", "드나들기 out", "드나들기 leave", "드나들기 notice", "드나들기 lost", "월말정산 month", "월말정산 month4", "뒤로가기", "못올린까닭", "아이폰사진", "스타받기", "폭 w320 320 568 1 180", "폭 w1280 1280 800 0 360"];
 const run = (t, slot) => new Promise((ok) => {
   const [f, ...a] = t.split(" "), p = spawn(process.execPath, [path.join(HERE, f + ".mjs"), ...a], { env: { ...process.env, SLOT: String(slot) } });
   let s = "";

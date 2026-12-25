@@ -39,8 +39,8 @@ export const fromServer = (id: unknown) => (typeof id === "string" && BACK[id]) 
 // 입는 자리: 화면의 갈래 → 서버의 갈래
 export const KIND: Record<string, string> = { hd: "head", pf: "animal", sc: "scarf", fr: "frame", bb: "bubble", yd: "yard" };
 export const RING = ["ws", "wy", "wp", "wm", "wo"];
-// 지금 별마당에서 파는 것: 액세서리와 프로필 동물만(12/25 금). 산타 모자는 표에서 팔지 않는 것으로 막아요
-export const SOLD = /^(hd|pf)_/;
+// 지금 별마당에서 파는 것: 프로필 동물만(12/25 금 밤에 액세서리를 접었어요). 다시 열 때는 /^(hd|pf)_/
+export const SOLD = /^pf_/;
 
 // 화면은 목도리를 'blue'처럼 뒤만, 테두리와 말풍선의 기본을 '0'으로 적어요
 export function wearToServer(k: string, v: string): string | null | undefined {

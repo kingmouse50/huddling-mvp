@@ -99,8 +99,12 @@ export const remindMinute = (t: number) => REMIND_MIN[t];
 const remindIndex = (m: number) => REMIND_MIN.reduce((b, v, i) => (Math.abs(v - m) < Math.abs(REMIND_MIN[b] - m) ? i : b), 0);
 
 const planet = (w: Row) => 8 + Number(w.planet_color) * 8 + Number(w.planet_shape);
+// 액세서리는 접어 뒀어요(12/25 금). 그동안에는 무엇을 골랐든 모두 별 목도리로 보여요. 산타 모자 선물만 그대로예요
+// 다시 열 때는 fromServer(id)를 그대로 돌려줘요. 고른 것은 서버에 남아 있어요
+const headOf = (id: unknown) => (fromServer(id) === "hd_snt" ? "hd_snt" : "hd_scf");
+
 const wearOf = (p: Row) => ({
-  hd: fromServer(p.wear_head),
+  hd: headOf(p.wear_head),
   sc: fromServer(p.wear_scarf).replace(/^sc_/, "") || "blue",
   fr: fromServer(p.wear_frame) || "0",
   bb: fromServer(p.wear_bubble) || "0",
