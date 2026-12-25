@@ -18,6 +18,19 @@ self.addEventListener("push", (event) => {
   );
 });
 
+// 인터넷이 끊겼을 때만 휴대폰에 담아 둔 것을 꺼내요. 이어져 있을 때는 늘 새로 받아요.
+// 담는 것은 화면이 해요(scripts/so/shell.js의 keep).
+self.addEventListener("fetch", (event) => {
+  const { request } = event;
+  const url = new URL(request.url);
+  if (request.method !== "GET" || url.origin !== self.location.origin) return;
+  if (request.mode === "navigate" && !/^\/(so|terms|privacy|auth|api|photo)(\/|$)/.test(url.pathname)) {
+    event.respondWith(fetch(request).catch(async () => (await caches.match("/off")) || Response.error()));
+  } else if (/^\/(so|font)\//.test(url.pathname)) {
+    event.respondWith(fetch(request).catch(async () => (await caches.match(request.url)) || Response.error()));
+  }
+});
+
 // 새 버전이 올라오면 바로 바꿔 써요.
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (event) => event.waitUntil(self.clients.claim()));
