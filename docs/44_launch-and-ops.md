@@ -29,9 +29,10 @@
 | 3 | 앱 대표 도메인을 `https://sowooju.app`으로 | 카카오 개발자 사이트 | 끝 (12/25 금) |
 | 4 | 승인된 자바스크립트 원본에 `https://sowooju.app` 더하기 | 구글 클라우드 | 끝 (12/25 금) |
 | 5 | 알림 예약 작업이 부르는 주소 바꾸기 | 따로 하지 않아요. `20261225000000_new_app.sql`에 들어 있어요 | 그 SQL을 넣을 때 |
-| 6 | `huddling-mvp-mu.vercel.app`을 `sowooju.app`으로 넘어가게 | Vercel → Domains | 새 앱을 배포한 바로 뒤 |
+| 6 | `huddling-mvp-mu.vercel.app`을 없애기. 넘기지 않고 "없는 주소"가 뜨게 막았어요. 이름까지 지우는 것은 Vercel → Settings → Domains에서 해요 | Vercel → 프로젝트의 Routing Rules "옛 주소 닫기" | 막는 것은 끝 (12/25 금) |
+| 7 | 구글 로그인 창에 `…supabase.co` 대신 `sowooju.app`이 보이게 하기. 코드는 12/25(금)에 넣었고, 비밀 값이 없으면 예전 길로 가요. ① 승인된 리디렉션 URI에 `https://sowooju.app/auth/google`을 **더하기**(있던 것은 지우지 않아요) ② 새 보안 비밀번호를 만들어 `GOOGLE_CLIENT_SECRET`으로 넣기(Production만) ③ 다시 배포하기 | ① 구글 클라우드 → 클라이언트 ② Vercel → Environment Variables ③ Claude | ①과 ②가 끝난 뒤 ③ |
 
-- 옛 주소는 Redirect URLs에 없어요. 그래서 새 앱을 배포한 뒤 옛 주소에서는 카카오와 구글로 로그인할 수 없어요. 6번을 바로 이어서 해요. 지금 베타는 이 설정을 쓰지 않아서 괜찮아요.
+- 옛 주소는 Redirect URLs에 없어요. 그래서 새 앱을 배포한 뒤 옛 주소에서는 카카오와 구글로 로그인할 수 없어요. 그래서 12/25(금)에 옛 주소를 막았어요.
 - 5번보다 6번을 먼저 하면 알림이 끊길 수 있어요. 예약 작업이 옛 주소를 부르고 있어요. `[가정]`
 - 새 앱의 코드는 고칠 것이 없어요. 로그인, 초대 링크, 알림 모두 열려 있는 주소를 그대로 써요(12/25 금 확인).
 - 6번 뒤에는 베타를 쓰던 사람이 다시 로그인하고, 바탕화면 앱과 알림도 다시 켜야 해요.
@@ -48,6 +49,7 @@ node scripts/so/build.mjs "<소우주-전체-5_움직이는시안.html의 전체
 - `docs/42_terms-privacy.md`가 바뀌었으면: `node scripts/so/terms.mjs <그 파일의 주소>`
 - 로고나 첫 화면이 바뀌었으면: `node scripts/so/splash.mjs`(아이폰에서 켤 때의 그림 12장)
 - 화면 시험: 개발 서버를 켠 채로 `node scripts/so/test/all.mjs`. 끝까지 눌리는지를 보고, 값은 스타, 선물, 고친 글만 확인해요. 나머지 값은 하나씩 돌려서 읽어요.
+- 구글 로그인 시험: `node scripts/so/test/구글로그인.mjs`. 구글과 Supabase는 흉내만 내요.
 - 서버 시험: `node scripts/so/test/sql/check.mjs`. 진짜 서버에는 닿지 않아요.
 
 시안이 새 기능을 더하면 다시 묶는 것만으로는 저장되지 않아요. 저장할 것이 생겼는지 먼저 봐요.
