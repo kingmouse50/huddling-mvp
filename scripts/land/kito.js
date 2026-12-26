@@ -1,5 +1,4 @@
-// 마지막 장면의 키토: 앱의 키토 인형(P3.kit)을 그대로 세우고, 몸짓 계산식만 옮겨 왔어요(public/so/tut.html의 GEST).
-// 들어오면 만세 점프 → 손 흔들기, 그다음부터는 숨 쉬다가 손을 흔들어요
+// 앱의 인형(P3.kit)과 몸짓 계산식(public/so/tut.html의 GEST에서 옮김). 행성 장면(planet.js)과 마지막 장면(friends.js)이 같이 써요
 const S = Math.sin, PI2 = Math.PI * 2;
 const EZ = { o: (t) => 1 - (1 - t) ** 3, io: (t) => (t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2), s: (t) => .5 - .5 * Math.cos(Math.PI * t), qi: (t) => t * t, l: (t) => t, sb: (t) => (t < .72 ? 1.07 * (.5 - .5 * Math.cos(Math.PI * t / .72)) : 1.07 - .07 * (.5 - .5 * Math.cos(Math.PI * (t - .72) / .28))) };
 const kf = (t, ...K) => { if (t <= K[0][0]) return K[0][1]; for (let i = 1; i < K.length; i++) if (t < K[i][0]) { const a = K[i - 1], b = K[i]; return a[1] + (b[1] - a[1]) * EZ[b[2] || "s"]((t - a[0]) / (b[0] - a[0])); } return K[K.length - 1][1]; };
@@ -23,6 +22,7 @@ const jump = (t) => {
 };
 // 앱과 같은 느긋함: 몸짓을 1.3배로 늘려요
 const SL = 1.3, J = 2.1 * SL, H = 2.75 * SL, GAP = 3.6;
+// 마지막 장면의 키토: 만세 점프 → 손 흔들기, 그다음부터는 숨 쉬다가 손을 흔들어요
 const pose = (t) => {
   if (t < .5) return idle(0);
   t -= .5;
@@ -30,12 +30,8 @@ const pose = (t) => {
   t = (t - J) % (H + GAP);
   return t < H ? hi(t / SL) : idle(t - H);
 };
-const stand = (host) => {
-  const P = window.P3 || parent.P3, parts = window.KPT || parent.KPT;
-  if (!P?.kit || !parts) return null;
-  const K = P.kit(window)(host, parts);
-  let on = 0, t = 0, last = 0;
-  const f = (n) => { if (!on) return; t += Math.min(.05, (n - last) / 1000); last = n; K.set(pose(t)); requestAnimationFrame(f); };
-  K.set(idle(0));
-  return { K, at: (x) => K.set(pose(x)), run(v) { if (v === on) return; on = v; if (v) { last = performance.now(); requestAnimationFrame(f); } } };
+// 인형 하나를 세워요. who가 없으면 키토, 있으면 그 동물(mouse 마스, cheese 키티). 앱의 것을 못 찾으면 아무것도 세우지 않아요
+const doll = (host, who) => {
+  const P = window.P3 || parent.P3, parts = who ? P?.rig?.[who] : window.KPT || parent.KPT;
+  return P?.kit && parts ? P.kit(window)(host, parts) : null;
 };

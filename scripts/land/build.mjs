@@ -9,7 +9,7 @@ import html from "./html.mjs";
 
 const HERE = import.meta.dirname, OUT = path.join(HERE, "../../public/land");
 const read = (f) => fs.readFileSync(path.join(HERE, f), "utf8");
-const js = read("land.js").replace("/*KITO*/", () => read("kito.js")).replace('"/*CSS*/"', () => JSON.stringify(read("land.css"))).replace('"/*HTML*/"', () => JSON.stringify(html));
+const js = read("land.js").replace("/*KITO*/", () => read("kito.js")).replace("/*PLANET*/", () => read("planet.js")).replace("/*FRIENDS*/", () => read("friends.js")).replace('"/*CSS*/"', () => JSON.stringify(read("land.css"))).replace('"/*HTML*/"', () => JSON.stringify(html));
 for (const [, n] of js.matchAll(/\/land\/([\w-]+\.\w+)/g)) if (!fs.existsSync(path.join(OUT, n))) throw new Error(`public/land/${n}이 없어요.`);
 const name = `land-${crypto.createHash("sha1").update(js).digest("hex").slice(0, 10)}.js`;
 for (const f of fs.readdirSync(OUT)) if (/^land-\w+\.js$/.test(f)) fs.rmSync(path.join(OUT, f));
