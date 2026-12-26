@@ -4,7 +4,7 @@
 --
 -- 12/24(목)에 새 앱의 표(답글, 스타, 별마당, 신고, 알림, 약관 동의)를 더했어요.
 -- 12/25(금)에 이달의 선물, 가리기, 운영자만 쓰는 것을 더했어요.
--- 12/26(토)에 관리자만 쓰는 것을 더했어요. 20261226000000_admin.sql을 넣은 뒤에 돌려요.
+-- 12/26(토)에 관리자만 쓰는 것과 접속 기록을 더했어요. 20261226000000_admin.sql과 20261226010000_admin_log.sql을 넣은 뒤에 돌려요.
 -- 공개 중인 사진이 없어도 돌아가요. 아무 사진이나 하나 골라, 검사하는 동안만 공개 중인 것으로 바꿔요.
 --
 -- A = 사진을 가진 사람, B = A의 친구, C = A의 친구가 아닌 사람
@@ -200,7 +200,15 @@ declare
     ['관리자는 공개 전 사진의 파일을 읽는다(되는지 확인)', 'C', $$insert into private.admins (user_id) values ('{C}'); update public.weeks set reveal_at = now() + interval '1 day' where id = (select week_id from public.photos where id = '{P}')$$, $$select count(*) from storage.objects where bucket_id = 'photos' and name = '{PATH}'$$, '1'],
     ['관리자여도 앱에서는 친구가 아닌 사람의 사진이 안 나온다', 'C', $$insert into private.admins (user_id) values ('{C}')$$, $$select count(*) from public.photos where id = '{P}'$$, '0'],
     ['관리자여도 앱에서는 친구가 아닌 사람의 프로필이 안 나온다', 'C', $$insert into private.admins (user_id) values ('{C}')$$, $$select count(*) from public.profiles where id = '{A}'$$, '0'],
-    ['관리자는 관리자 계정을 못 지운다', 'B', $$insert into private.admins (user_id) values ('{B}')$$, $$select count(*) from (select 1) q where public.admin_remove_user('{B}') = 'is_admin'$$, '1']
+    ['관리자는 관리자 계정을 못 지운다', 'B', $$insert into private.admins (user_id) values ('{B}')$$, $$select count(*) from (select 1) q where public.admin_remove_user('{B}') = 'is_admin'$$, '1'],
+    ['접속 기록: 로그인 안 한 사람은 못 본다', 'anon', '', $$select count(public.admin_log())$$, 'denied'],
+    ['접속 기록: 관리자가 아닌 B는 못 본다', 'B', '', $$select count(public.admin_log())$$, 'denied'],
+    ['접속 기록: 관리자가 아닌 B는 표를 직접 못 읽는다', 'B', '', $$select count(*) from private.admin_log$$, 'denied'],
+    ['접속 기록: 관리자는 본다(되는지 확인)', 'B', $$insert into private.admins (user_id) values ('{B}')$$, $$select count(*) from (select 1) q where public.admin_log() -> 0 ->> 'k' = 'log'$$, '1'],
+    ['접속 기록: 관리자가 이메일을 보면 저절로 적힌다(되는지 확인)', 'B', $$insert into private.admins (user_id) values ('{B}')$$, $$select count(*) from (select 1) q where case when public.admin_email('{A}') is not null then public.admin_log() -> 1 ->> 'u' = '{A}' end$$, '1'],
+    ['접속 기록: 관리자여도 표를 직접 못 읽는다', 'B', $$insert into private.admins (user_id) values ('{B}')$$, $$select count(*) from private.admin_log$$, 'denied'],
+    ['접속 기록: 관리자여도 지어서 못 적는다', 'B', $$insert into private.admins (user_id) values ('{B}')$$, $$insert into private.admin_log (act) values ('home')$$, 'denied'],
+    ['접속 기록: 관리자여도 못 지운다', 'B', $$insert into private.admins (user_id) values ('{B}')$$, $$delete from private.admin_log$$, 'denied']
   ];
   v_setup text; v_sql text; v_res text; v_ok text; n bigint; i int := 0;
 begin

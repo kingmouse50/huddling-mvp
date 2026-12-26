@@ -5,6 +5,13 @@ import { APP, C, cookie, P, peek, U } from "./who.mjs";
 const pc = process.argv[2] !== "phone", [w, h] = pc ? [1440, 900] : [390, 844], T = pc ? "pc" : "ph";
 let bad = 0;
 const ok = (name, yes, more = "") => { if (!yes) bad++; console.log(`${yes ? "ok" : "!!"}  ${name}${yes ? "" : "  " + JSON.stringify(more)}`); };
+// 지어낸 접속 기록: 12월 24일과 25일에 두 번, 그보다 앞서 700번. 첫 줄은 관리자로 적은 것
+await peek("alter table private.admin_log disable trigger user"); await peek("truncate private.admin_log"); await peek("alter table private.admin_log enable trigger user");
+const LG = "insert into private.admin_log(at,admin_id,ip,act,kind,user_id,item_id)";
+await peek(`${LG} values('2026-12-20 09:00+09',null,null,'admin_on',null,'${U(8)}',null)`);
+await peek(`${LG} select '2026-12-20 10:00+09'::timestamptz+g*interval '1 hour','${U(8)}','203.0.113.'||g%9,'home',null,null,null from generate_series(1,70) g`);
+await peek(`${LG} select '2026-12-24 09:00+09'::timestamptz+g*interval '1 second','${U(8)}','2001:db8:85a3:1111:2222:8a2e:370:7334','file',null,p.user_id,p.id from generate_series(1,63) g, photos p`);
+await peek(`${LG} values('2026-12-25 10:00+09','${U(8)}','203.0.113.7','home',null,null,null),('2026-12-25 10:02+09','${U(8)}','203.0.113.7','user',null,'${U(1)}',null),('2026-12-25 10:03+09','${U(8)}','203.0.113.7','user',null,'${U(1)}',null),('2026-12-25 10:04+09','${U(8)}','203.0.113.7','leave',null,'${U(77)}',null)`);
 const c = await chrome("ad" + T);
 const p = await c.open("about:blank", { w, h, touch: !pc, dpr: 2 });
 const [name, value] = cookie(8);
@@ -27,7 +34,7 @@ const over = async (n) => { const o = await p.ev("(()=>{const o=[];if(document.d
 if (process.argv[2] === "폭") {
   for (const W of [320, 360, 430, 768, 1024, 1080, 1200, 1280, 1920]) {
     await p.S("Emulation.setDeviceMetricsOverride", { width: W, height: W < 500 ? 700 : 800, deviceScaleFactor: 1, mobile: W < 1080 });
-    for (const [n, q, s] of [["유저", "#u", "#ls .tr[data-id]"], ["긴 이름", "#u/" + U(6), "#pane .mp"], ["사진", "#p", "#ls .ce"], ["사진 한 장", "#p/" + P(0), "#pane .gt"]]) {
+    for (const [n, q, s] of [["유저", "#u", "#ls .tr[data-id]"], ["긴 이름", "#u/" + U(6), "#pane .mp"], ["사진", "#p", "#ls .ce"], ["사진 한 장", "#p/" + P(0), "#pane .gt"], ["접속 기록", "#l", "#ls .lo[data-id]"], ["긴 주소", "#l/" + (await peek("select max(id) i from private.admin_log where act='file'"))[0].i, "#pane .lg"]]) {
       await p.ev(`history.pushState({d:1},"",${JSON.stringify(q)});dispatchEvent(new PopStateEvent("popstate"))`);
       await p.until(`document.querySelector(${JSON.stringify(s)})`); await p.wait(60);
       await over(`${W} ${n}`); await pics(); await p.shot(`ad-w${W}-${n}`);
@@ -135,6 +142,26 @@ await press("#pane .btn", "계정 지우기"); await press("#lv"); await p.until
 ok("계정 지우기: 사진과 파일까지", (await peek(`select (select count(*) from auth.users where id='${U(6)}')+(select count(*) from photos where user_id='${U(6)}')+(select count(*) from storage.objects where name like '${U(6)}%') n`))[0].n === 0);
 ok("계정 지우기: 목록에서 빠짐", (await p.ev("document.querySelectorAll('#ls .tr[data-id]').length")) === 9);
 await press("#ls .tr", "철호"); await p.wait(150); ok("내 계정에는 지우기 버튼이 없음", !(await tx("#pane")).includes("계정 지우기"));
+/* 접속 기록 */
+if (!pc) { await press(".bk button"); await p.wait(120); }
+await press("[data-tab=l]"); await p.until("document.querySelectorAll('#ls .lo[data-id]').length>1");
+const G = await tx("#ls");
+ok("접속 기록: 들어온 때마다 한 줄", G.includes("12월 25일(금) 10:00") && G.includes("12월 24일(목) 09:00") && !G.includes("12월 20일"), G);
+await over("접속 기록"); await shot("16기록");
+await press("#ls .lo", "12월 25일(금) 10:00"); await p.until("document.querySelector('#pane .lg')");
+const V = await tx("#pane");
+ok("접속 기록 한 번: 누가, 어디서, 무엇을", ["2026년 12월 25일(금) 10:00", "철호", "203.0.113.7", "유저와 사진 목록을 봤어요", "눈사람 님의 정보를 봤어요", "탈퇴한 사람의 계정을 지웠어요"].every((t) => V.includes(t)) && V.split("눈사람 님의 정보").length === 2, V);
+await over("접속 기록 한 번"); await shot("17기록한번");
+if (!pc) { await press(".bk button"); await p.wait(120); }
+const y0 = await p.ev("document.querySelectorAll('#ls .lo[data-id]').length");
+await press("[data-older]"); await p.until(`document.querySelectorAll('#ls .lo[data-id]').length>${y0}`);
+const G2 = await tx("#ls");
+ok("접속 기록: 더 보기로 처음까지", G2.includes("12월 20일(일) 09:00") && G2.includes("SQL Editor") && !(await p.ev("!!document.querySelector('[data-older]')")), G2.slice(-200));
+await p.ev("document.querySelector('#ls').scrollTop=1e6"); await press("#ls .lo", "12월 20일(일) 09:00"); await p.wait(80); ok("접속 기록: 관리자로 적은 것", (await tx("#pane")).includes("철호 님을 관리자로 적었어요"), await tx("#pane"));
+if (!pc) { await press(".bk button"); await p.wait(120); }
+await p.ev("document.querySelector('#ls').scrollTop=0"); await press("#ls .lo:not(.h)"); await p.until("document.querySelector('#pane .lg')"); const NOW = await tx("#pane");
+ok("접속 기록: 지금 한 일이 다 있음", ["보리차 님의 이메일을 봤어요", "보리차 님의 사진을 가렸어요", "보리차 님의 사진을 다시 보이게 했어요", "눈사람 님의 글을 가렸어요", "보리차 님의 답글을 지웠어요", "콩떡 님의 사진을 지웠어요", "탈퇴한 사람의 계정을 지웠어요", "접속 기록을 봤어요", "장을 열었어요"].every((t) => NOW.includes(t)), NOW);
+await over("지금 한 일"); await shot("18지금");
 ok("글에 섞은 코드가 움직이지 않음", (await p.ev("typeof window.HACK")) === "undefined");
 const log = p.log.filter((l) => !/admin\/photo\/.*110/.test(l) && !(/HTTP 404/.test(l) && l.includes(P(10))));
 ok("오류 없음", !log.length, log);

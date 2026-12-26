@@ -27,6 +27,7 @@ const put = (e, x) => {
 const ICON = {
   u: '<circle cx="12" cy="8" r="4"/><path d="M4 20c1-4 4-6 8-6s7 2 8 6"/>',
   p: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M4 18l5-4 3 2 4-4 5 5"/>',
+  l: '<circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/>',
   out: '<path d="M14 4h4a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-4M10 8l-4 4 4 4M6 12h9"/>',
   find: '<circle cx="11" cy="11" r="6"/><path d="M16 16l4 4"/>',
   down: '<path d="M7 10l5 5 5-5"/>',
@@ -98,8 +99,8 @@ async function again() {
   if (r.ok) { D = r.d; KEEP = new Map(); }
 }
 
-/* ── 어디를 보고 있는지: #u/사람/더보기, #p/사진 ── */
-const now = () => { const [t, id, m] = location.hash.slice(1).split("/"); return { t: t === "p" ? "p" : "u", id: id || "", m: m || "" }; };
+/* ── 어디를 보고 있는지: #u/사람/더보기, #p/사진, #l/접속 기록 ── */
+const now = () => { const [t, id, m] = location.hash.slice(1).split("/"); return { t: t === "p" || t === "l" ? t : "u", id: id || "", m: m || "" }; };
 const go = (hash, swap) => {
   const d = history.state?.d ?? 0;
   if (swap) history.replaceState({ d }, "", hash);
@@ -135,7 +136,71 @@ function photos() {
     return h`<section><div class="wk"><h2>${week(w.at)}</h2><b>${w.t}</b><em>${opens(w)}</em></div>${g.length ? h`<div class="gr">${g.map(cell)}</div>` : h`<p class="em">아직 올라온 사진이 없어요.</p>`}</section>`;
   });
 }
+/* ── 접속 기록 ── */
+// 서버는 한 일을 한 줄씩 줘요. 같은 사람이 같은 곳에서 30분 안에 이어서 한 것을 한 번 들어온 것으로 묶어요
+let LOG = { rows: [], older: false, wait: false, bad: "" };
+async function logs(before) {
+  const L = LOG;
+  L.wait = true;
+  const r = await ask("log", before ? { before } : {});
+  if (L !== LOG) return;
+  L.wait = false;
+  if (r.ok) { L.rows.push(...r.d); L.older = r.d.length === 500; } else if (before) toast(r.say); else L.bad = r.say;
+  if (now().t === "l") { list(); pane(); }
+}
+function visits() {
+  const last = new Map(), all = [];
+  for (const r of [...LOG.rows].reverse()) {
+    const k = r.a + "/" + r.ip;
+    let v = last.get(k);
+    if (!v || Date.parse(r.at) - Date.parse(v.rows.at(-1).at) > 18e5) { v = { id: String(r.i), a: r.a, ip: r.ip, at: r.at, rows: [] }; last.set(k, v); all.push(v); }
+    v.rows.push(r);
+  }
+  return all.reverse();
+}
+const visit = (id) => visits().find((v) => v.rows.some((r) => String(r.i) === id));
+const admin = (v) => (v.a ? name(user(v.a)) : "SQL Editor");
+const whose = (id) => { const u = user(id); return !u ? "탈퇴한 사람" : u.n == null ? "닉네임 정하기 전인 사람" : `${u.n} 님`; };
+const KIND = { "사진": "사진을", "친구에게 쓴 글": "글을", "답글": "답글을" };
+const DID = {
+  home: () => "유저와 사진 목록을 봤어요",
+  user: (r) => `${whose(r.u)}의 정보를 봤어요`,
+  email: (r) => `${whose(r.u)}의 이메일을 봤어요`,
+  photo: (r) => `${whose(r.u)}의 사진과 받은 글을 봤어요`,
+  file: (r) => `사진 ${r.n.size}장을 열었어요`,
+  log: () => "접속 기록을 봤어요",
+  leftovers: (r) => `${whose(r.u)}의 계정을 지우기 전에 살펴봤어요`,
+  hide: (r) => `${whose(r.u)}의 ${KIND[r.w]} 가렸어요`,
+  show: (r) => `${whose(r.u)}의 ${KIND[r.w]} 다시 보이게 했어요`,
+  remove: (r) => `${whose(r.u)}의 ${KIND[r.w]} 지웠어요`,
+  leave: (r) => `${whose(r.u)}의 계정을 지웠어요`,
+  admin_on: (r) => `${whose(r.u)}을 관리자로 적었어요`,
+  admin_off: (r) => `${whose(r.u)}을 관리자에서 뺐어요`,
+};
+const SEE = ["home", "user", "email", "photo", "log", "leftovers"];
+// 한 번 들어온 동안 같은 것을 여러 번 본 것은 한 줄로, 연 사진은 모두 한 줄로 묶어요. 바꾼 것은 하나도 묶지 않아요
+const acts = (v) => {
+  const m = new Map();
+  for (const r of v.rows) {
+    const k = r.k === "file" ? "file" : SEE.includes(r.k) ? `${r.k}/${r.u}/${r.p}` : r.i;
+    if (!m.has(k)) m.set(k, { ...r, n: new Set(), by: new Set() });
+    if (r.k === "file") { m.get(k).n.add(r.p); m.get(k).by.add(r.u); }
+  }
+  return [...m.values()];
+};
+const names = (by) => { const a = [...new Set([...by].map((id) => name(user(id))))]; return a.slice(0, 3).join(", ") + (a.length > 3 ? ` 외 ${a.length - 3}명` : ""); };
+function records() {
+  if (LOG.bad) return h`<p class="em big">${LOG.bad}</p>`;
+  return h`<div class="card"><div class="tr lo h"><span>들어온 때</span><span>관리자</span><span>접속한 곳</span><span class="c">한 일</span></div>
+${visits().map((v) => h`<button class="tr lo" data-go="#l/${v.id}" data-id="${v.id}"><span class="n"><p class="el">${mdw(v.at)} ${hm(v.at)}<small>${admin(v)}${v.ip ? `, ${v.ip}` : ""}</small></p></span><span class="pc el">${admin(v)}</span><span class="pc el">${v.ip}</span><span class="c d">${acts(v).length}건</span></button>`)}
+${LOG.older ? h`<div class="od"><button class="btn g" data-older ${LOG.wait ? "disabled" : ""}>더 보기</button></div>` : ""}</div>`;
+}
+const oneVisit = (v) => ({
+  body: h`<h2 style="margin-bottom:8px">${kst(v.at).y}년 ${mdw(v.at)} ${hm(v.at)}</h2>${kv("관리자", admin(v))}${v.a ? kv("접속한 곳", v.ip ?? "알 수 없음", !v.ip) : ""}<div class="hr"></div>${acts(v).map((r) => h`<div class="lg"><span>${hm(r.at)}</span><p>${DID[r.k]?.(r) ?? r.k}${r.k === "file" ? h`<small>${names(r.by)}</small>` : ""}</p></div>`)}`,
+});
+
 const heads = {
+  l: () => h`<h1>접속 기록</h1>`,
   u: () => h`<h1>유저</h1><div class="sp"></div><label class="sf">${icon("find")}<input type="search" id="q" placeholder="닉네임으로 찾기" aria-label="닉네임으로 찾기" autocomplete="off" value="${F.q}"></label>`,
   p: () => h`<h1>사진</h1><div class="dd"><select id="w" aria-label="주차 고르기"><option value="">모든 주차</option>${D.weeks.map((w) => h`<option value="${w.id}" ${String(w.id) === F.w ? "selected" : ""}>${week(w.at)}</option>`)}</select>${icon("down")}</div><div class="sp"></div><div class="sg"><button data-hid="" class="${F.hid ? "" : "on"}" aria-pressed="${!F.hid}">전체 ${inWeek().length}</button><button data-hid="1" class="${F.hid ? "on" : ""}" aria-pressed="${F.hid}">가린 것 ${inWeek().filter((p) => p.h).length}</button></div>`,
 };
@@ -196,21 +261,21 @@ ${rows.length ? h`<div class="hr"></div>${rows}` : ""}`,
 
 /* ── 그리기 ── */
 const LIST = $("#ls"), PANE = $("#pane"), TOP = $("#top");
-const at = { u: 0, p: 0 };
+const at = { u: 0, p: 0, l: 0 };
 let shown = "", was = "";
 function nav() {
-  const t = now().t, M = [["u", "유저", D.users.length], ["p", "사진", D.photos.length]];
-  put($("#side"), h`<div class="logo"><img src="${im.logo}" alt="">소우주 관리자</div>${M.map((m) => h`<button class="mn ${m[0] === t ? "on" : ""}" data-tab="${m[0]}" ${m[0] === t ? new H('aria-current="page"') : ""}>${icon(m[0])}${m[1]}<b>${m[2]}</b></button>`)}<button class="mn out" data-out>${icon("out")}로그아웃</button>`);
+  const t = now().t, M = [["u", "유저", D.users.length], ["p", "사진", D.photos.length], ["l", "접속 기록"]];
+  put($("#side"), h`<div class="logo"><img src="${im.logo}" alt="">소우주 관리자</div>${M.map((m) => h`<button class="mn ${m[0] === t ? "on" : ""}" data-tab="${m[0]}" ${m[0] === t ? new H('aria-current="page"') : ""}>${icon(m[0])}${m[1]}${m[2] == null ? "" : h`<b>${m[2]}</b>`}</button>`)}<button class="mn out" data-out>${icon("out")}로그아웃</button>`);
   put($("#tb"), h`${M.map((m) => h`<button class="${m[0] === t ? "on" : ""}" data-tab="${m[0]}" ${m[0] === t ? new H('aria-current="page"') : ""}>${icon(m[0])}${m[1]}</button>`)}`);
 }
-function list() { put(LIST, h`${now().t === "p" ? photos() : users()}`); mark(); }
+function list() { put(LIST, h`${{ u: users, p: photos, l: records }[now().t]()}`); mark(); }
 // 넓은 화면에서는 오른쪽이 비지 않게 맨 위의 것을 보여 줘요
-const chosen = () => { const n = now(); return n.id || (wide.matches ? (n.t === "p" ? inWeek().filter((p) => !F.hid || p.h)[0]?.id : people()[0]?.id) ?? "" : ""); };
+const chosen = () => { const n = now(); if (n.t === "l") return (n.id ? visit(n.id) : wide.matches && visits()[0])?.id ?? n.id; return n.id || (wide.matches ? (n.t === "p" ? inWeek().filter((p) => !F.hid || p.h)[0]?.id : people()[0]?.id) ?? "" : ""); };
 const mark = () => { const id = chosen(); for (const e of $$("[data-id]", LIST)) { e.classList.toggle("on", e.dataset.id === id); if (e.dataset.id === id) e.setAttribute("aria-current", "true"); else e.removeAttribute("aria-current"); } };
 function pane() {
-  const n = now(), id = chosen(), x = id && (n.t === "p" ? photo(id) : user(id));
+  const n = now(), id = chosen(), x = id && { u: user, p: photo, l: visit }[n.t](id);
   document.body.classList.toggle("det", !!n.id);
-  const v = x ? (n.t === "p" ? onePhoto(x) : onePerson(x, n.m)) : { body: n.id ? h`<p class="em big">${n.t === "p" ? "지워진 사진이에요." : "지워진 계정이에요."}</p>` : "" };
+  const v = x ? { u: () => onePerson(x, n.m), p: () => onePhoto(x), l: () => oneVisit(x) }[n.t]() : { body: n.id && !(n.t === "l" && LOG.wait) ? h`<p class="em big">${{ u: "지워진 계정이에요.", p: "지워진 사진이에요.", l: "기록을 찾지 못했어요." }[n.t]}</p>` : "" };
   const me = `${n.t}/${id}/${n.m}`, top = me === was ? $(".pb", PANE)?.scrollTop ?? 0 : 0;
   put(PANE, h`<div class="bk"><button data-back aria-label="뒤로">${icon("back")}</button></div><div class="pb"><div class="pi">${v.body}</div></div>${v.foot ? h`<div class="pf">${v.foot}</div>` : ""}`);
   const b = $(".pb", PANE);
@@ -221,6 +286,7 @@ function pane() {
 }
 function draw(fresh) {
   const n = now();
+  if (n.t === "l" && shown !== "l") { LOG = { rows: [], older: false, wait: false, bad: "" }; logs(); }
   if (fresh || shown !== n.t) {
     if (shown) at[shown] = LIST.scrollTop;
     if (fresh !== "list") { const f = document.activeElement?.id; put(TOP, heads[n.t]()); if (f === "w") $("#w")?.focus(); }
@@ -313,6 +379,7 @@ document.addEventListener("click", async (e) => {
     b.disabled = false;
     return toast(r.say);
   }
+  if (d.older !== undefined) { b.disabled = true; return logs(LOG.rows.at(-1).i); }
   if (d.word) return word(JSON.parse(d.word));
   if (d.do === "show") return show(d.kind, d.id, b);
   if (d.do) { const p = photo(d.id); return reason(d.do, d.kind, d.id, p.u, p.t); }

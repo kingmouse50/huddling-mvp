@@ -1,5 +1,5 @@
 // 시험용 로그인 쿠키. 흉내 낸 Supabase(fake.mjs)에서만 통해요
-export const APP = process.env.AD_APP || "http://localhost:3417", FAKE = "http://127.0.0.1:54399";
+export const APP = process.env.AD_APP || "http://localhost:3417", FAKE = `http://127.0.0.1:${process.env.FAKE_PORT || 54399}`;
 export const U = (n) => `00000000-0000-0000-0000-0000000001${String(n).padStart(2, "0")}`, P = (n) => `aaaaaaaa-0000-0000-0000-0000000001${String(n).padStart(2, "0")}`, C = (n) => `cccccccc-0000-0000-0000-0000000001${String(n).padStart(2, "0")}`;
 const b = (o) => Buffer.from(typeof o === "string" ? o : JSON.stringify(o)).toString("base64url");
 export const cookie = (n) => {

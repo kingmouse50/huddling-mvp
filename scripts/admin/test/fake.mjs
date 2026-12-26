@@ -1,6 +1,6 @@
 // 흉내 낸 Supabase. 진짜 SQL(supabase/migrations)을 이 컴퓨터 안의 시험용 DB에 넣고, 앱이 부르는 주소만 똑같이 답해요.
 // 진짜 서버에는 닿지 않아요. 도구: PGLITE=<@electric-sql/pglite의 dist/index.js>
-// 쓰는 법: node scripts/admin/test/fake.mjs <앱 폴더> <사진 폴더>   (포트 54399)
+// 쓰는 법: node scripts/admin/test/fake.mjs <앱 폴더> <사진 폴더>   (포트 54399, 다르게 하려면 FAKE_PORT)
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -48,10 +48,12 @@ for (const [p, u, k] of [[0, 1, 4], [0, 2, 1], [0, 3, 3], [1, 0, 2], [3, 0, 5]])
 // 그 사람인 척 하나씩 차례로 해요
 let line = Promise.resolve();
 const next = (run) => (line = line.catch(() => {}).then(run));
-const as = (sub, run) => next(async () => {
+// head: 데이터베이스가 받는 요청의 머리. 진짜 Supabase처럼 앞단이 본 주소(cf-connecting-ip)를 붙여요
+const as = (sub, run, head = {}) => next(async () => {
   await db.exec("begin");
   try {
     await db.query("select set_config('request.jwt.claims',$1,true)", [sub ? JSON.stringify({ sub, role: "authenticated" }) : ""]);
+    await db.query("select set_config('request.headers',$1,true)", [JSON.stringify({ ...head, "cf-connecting-ip": "198.51.100.9" })]);
     await db.exec(`set local role ${sub ? "authenticated" : "anon"}`);
     const r = await run();
     await db.exec("commit");
@@ -79,7 +81,7 @@ http.createServer(async (q, s) => {
     let m = /^\/rest\/v1\/rpc\/(\w+)$/.exec(u.pathname);
     if (m) {
       const a = Object.entries(t ? JSON.parse(t) : {});
-      const r = await as(who, () => db.query(`select public.${m[1]}(${a.map(([k], i) => `${k} => $${i + 1}`)}) as v`, a.map(([, v]) => v)));
+      const r = await as(who, () => db.query(`select public.${m[1]}(${a.map(([k], i) => `${k} => $${i + 1}`)}) as v`, a.map(([, v]) => v)), q.headers);
       return say(200, r.rows[0].v);
     }
     if (u.pathname === "/rest/v1/photos") return say(200, (await as(who, () => db.query("select storage_path from public.photos where id=$1", [u.searchParams.get("id").slice(3)]))).rows);
@@ -100,4 +102,4 @@ http.createServer(async (q, s) => {
   } catch (e) {
     say(e.code === "42501" ? 403 : 400, { code: e.code, message: e.message });
   }
-}).listen(54399, "127.0.0.1", () => log("켰어요 54399"));
+}).listen(+(process.env.FAKE_PORT || 54399), "127.0.0.1", () => log("켰어요"));

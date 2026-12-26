@@ -1,9 +1,9 @@
-import type { SupabaseClient } from "@supabase/supabase-js";
 import { no, UUID, yes } from "@/lib/so/guard";
 import { kakaoUnlink } from "@/lib/so/kakao";
+import type { AdminDb } from "./who";
 
 type V = Record<string, unknown>;
-type Job = (db: SupabaseClient, v: V) => Promise<Response>;
+type Job = (db: AdminDb, v: V) => Promise<Response>;
 
 // 서버에서 쓰는 이름(SQL의 ops.find)
 const KIND: Record<string, string> = { photo: "사진", comment: "친구에게 쓴 글", reply: "답글" };
@@ -39,6 +39,11 @@ export const JOBS: Record<string, Job> = {
   async photo(db, v) {
     const p = id(v.id);
     return p ? give("photo", await db.rpc("admin_photo", { p_id: p })) : no("fail");
+  },
+  // 접속 기록. before보다 앞선 것을 새것부터 줘요
+  async log(db, v) {
+    if (v.before !== undefined && !Number.isSafeInteger(v.before)) return no("fail");
+    return give("log", await db.rpc("admin_log", v.before === undefined ? {} : { p_before: v.before }));
   },
   async hide(db, v) {
     const k = kind(v.kind), p = id(v.id), t = why(v.why);
