@@ -17,8 +17,9 @@ fs.writeFileSync(path.join(OUT, name), js);
 
 // 바깥 틀에 넣는 짧은 코드. 첫 화면이 아니면 아무 일도 하지 않아요
 // 1) 첫 화면을 받기 시작하면 first.css를 바로 넣어요. 늦게 넣으면 로고와 버튼이 떴다가 위로 밀려요
+//    저장된 파일로 빨리 열리는 두 번째 방문에서는 별이 닿을 자리(login.html의 STAR)를 그보다 먼저 정해 버려요. 그때는 같은 시각에 이어서 다시 정해요
 // 2) 첫 화면이 다 뜨면(rdy) 그 안에 소개를 붙여요. first.css는 맨 뒤로 옮겨서 첫 화면의 모양보다 나중에 읽히게 해요
 const css = read("first.css").replace(/\/\*.*?\*\//gs, "").replace(/\n+/g, "").trim();
-const stub = `(()=>{const t=Date.now();let c;const f=()=>{if(Date.now()-t>3e4)return;requestAnimationFrame(f0);const d=document.querySelector('#dev>iframe[src*="/so/login.html"]')?.contentDocument;if(!d?.body||!d.URL.includes("/so/login.html"))return;if(c?.ownerDocument!==d){c=d.createElement("style");c.textContent=${JSON.stringify(css)};d.head.append(c)}if(!d.body.classList.contains("rdy"))return;f0=()=>{};d.head.append(c);d.defaultView.dispatchEvent(new Event("resize"));const s=d.createElement("script");s.src="/land/${name}";d.body.append(s)};let f0=()=>f();f()})()`;
+const stub = `(()=>{const t=Date.now();let c;const f=()=>{if(Date.now()-t>3e4)return;requestAnimationFrame(f0);const d=document.querySelector('#dev>iframe[src*="/so/login.html"]')?.contentDocument;if(!d?.body||!d.URL.includes("/so/login.html"))return;if(c?.ownerDocument!==d){c=d.createElement("style");c.textContent=${JSON.stringify(css)};d.head.append(c);const w=d.defaultView,S=()=>d.getAnimations().find(a=>a.id==="star"),a=S();if(a){const t=a.currentTime,m=w.setTimeout;a.cancel();w.setTimeout=()=>0;try{w.STAR()}finally{w.setTimeout=m}const b=S();if(b)b.currentTime=t}}if(!d.body.classList.contains("rdy"))return;f0=()=>{};d.head.append(c);d.defaultView.dispatchEvent(new Event("resize"));const s=d.createElement("script");s.src="/land/${name}";d.body.append(s)};let f0=()=>f();f()})()`;
 fs.writeFileSync(path.join(HERE, "../../lib/land.ts"), `// scripts/land/build.mjs가 만들어요. 랜딩이 바뀌면 값도 바뀌어요.\nexport const LAND = ${JSON.stringify(`<script>${stub}</script>`)};\n`);
 console.log(name, `${Math.round(js.length / 1024)}KB`, `첫 화면 몫 ${(stub.length / 1024).toFixed(1)}KB`);
